@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-black: #0D1117;
+  --bg-elevated: #161B22;
+  --bg-editor: #090C10;
+  --accent-gold: #FFB703;
+  --accent-muted: #8B949E;
+  --status-success: #35C98B;
+  --status-error: #EF6464;
+  --text-primary: #F8F9FA;
+  --border-subtle: rgba(248, 249, 250, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-black);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Minimal dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Subtle login backdrop grid */
+.bg-dev-grid {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 183, 3, 0.06), transparent 55%),
+    linear-gradient(to right, rgba(248, 249, 250, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 249, 250, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Monaco protected function signature line highlight */
+.monaco-protected-signature {
+  background-color: rgba(255, 183, 3, 0.08) !important;
+  box-shadow: inset 2px 0 0 0 #FFB703;
+}
+
+.monaco-protected-glyph {
+  border-left: 2px solid #FFB703;
+}
+
+@keyframes dexusShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: dexusShimmer 1.5s infinite linear;
+}

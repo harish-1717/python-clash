@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        (!('role' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) ||
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    function isJudge() {
+      return (
+        isAdmin() &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.allowJudgeAccess != false
+      ) || (
+        isSignedIn() && (
+          (
+            exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+            get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'judge'
+          ) || (
+            exists(/databases/$(database)/documents/judges/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/judges/$(request.auth.uid)).data.active == true
+          )
+        )
+      );
+    }
+
+    function ownsTeam(teamId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/teams/$(teamId)) &&
+        get(/databases/$(database)/documents/teams/$(teamId)).data.uid == request.auth.uid;
+    }
+
+    function configuredMaxScore() {
+      return exists(/databases/$(database)/documents/events/python-clash/judgeConfig/settings)
+        ? get(/databases/$(database)/documents/events/python-clash/judgeConfig/settings).data.maxScore
+        : 100;
+    }
+
+    function judgeEditAllowed() {
+      return !exists(/databases/$(database)/documents/events/python-clash/judgeConfig/settings) ||
+        get(/databases/$(database)/documents/events/python-clash/judgeConfig/settings).data.allowJudgeScoreEdit != false;
+    }
+
+    // Strict admin & judge allowlists: users can only read their own doc; never writable from client
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /judges/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Team profiles (created via Firebase Admin SDK importer) — contains participant PII, NEVER readable by judge-only accounts
+    match /teams/{teamId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+
+      // Per-question persistent code & completion progress
+      match /events/{eventId}/progress/{questionId} {
+        allow read: if isAdmin() || ownsTeam(teamId);
+        allow write: if ownsTeam(teamId);
+      }
+    }
+
+    // Privacy-safe team roster for judges (teamId + teamName ONLY, no participant PII)
+    match /events/{eventId}/judgeRoster/{teamId} {
+      allow read: if isJudge();
+      allow write: if isAdmin();
+    }
+
+    // Judge scoring configuration (maxScore, allowIncompleteScoring, allowJudgeScoreEdit)
+    match /events/{eventId}/judgeConfig/{docId} {
+      allow read: if isJudge();
+      allow write: if isAdmin();
+    }
+
+    // Judge score records (per judgeUid + teamId)
+    match /events/{eventId}/judgeScores/{scoreId} {
+      allow read: if isAdmin() || (isJudge() && resource.data.judgeUid == request.auth.uid);
+      allow create: if isJudge() &&
+        request.resource.data.judgeUid == request.auth.uid &&
+        request.resource.data.eventId == eventId &&
+        request.resource.data.score is number &&
+        request.resource.data.score >= 0 &&
+        request.resource.data.score <= configuredMaxScore();
+      allow update: if (
+        isAdmin() || (
+          isJudge() &&
+          resource.data.judgeUid == request.auth.uid &&
+          judgeEditAllowed()
+        )
+      ) &&
+        request.resource.data.judgeUid == resource.data.judgeUid &&
+        request.resource.data.teamId == resource.data.teamId &&
+        request.resource.data.score is number &&
+        request.resource.data.score >= 0 &&
+        request.resource.data.score <= configuredMaxScore();
+      allow delete: if false;
+    }
+
+    // Atomic immutable final winners record
+    match /events/{eventId}/finalWinners/{docId} {
+      allow read: if isJudge();
+      allow create: if isJudge() &&
+        request.resource.data.judgeUid == request.auth.uid &&
+        request.resource.data.eventId == eventId &&
+        request.resource.data.finalized == true;
+      allow update, delete: if false;
+    }
+
+    // Persistent competition sessions (01:00:30 timer)
+    match /events/{eventId}/sessions/{teamId} {
+      allow read: if isAdmin() || ownsTeam(teamId);
+      allow create: if ownsTeam(teamId) &&
+        request.resource.data.teamId == teamId &&
+        request.resource.data.uid == request.auth.uid;
+      allow update: if ownsTeam(teamId) &&
+        resource.data.status == 'active';
+      allow delete: if false;
+    }
+
+    // Full submission attempt history per team
+    match /events/{eventId}/submissions/{teamId}/attempts/{attemptId} {
+      allow read: if isAdmin() || ownsTeam(teamId);
+      allow create: if ownsTeam(teamId) &&
+        request.resource.data.teamId == teamId &&
+        request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Immutable finalized competition report per team
+    match /events/{eventId}/finalSubmissions/{teamId} {
+      allow read: if isAdmin() || ownsTeam(teamId);
+      allow create: if ownsTeam(teamId) &&
+        request.resource.data.teamId == teamId &&
+        request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Legacy UID-keyed submission documents (kept for compatibility)
+    match /events/{eventId}/submissions/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.eventId == eventId;
+
+      match /questions/{questionId} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow create, update: if isSignedIn() &&
+          request.auth.uid == uid &&
+          request.resource.data.eventId == eventId;
+      }
+    }
+  }
+}

@@ -147,7 +147,12 @@ export async function fetchJudgeRoster() {
         lot: d.data().lot || d.data().teamName || d.id,
       }))
       .sort((a, b) => a.teamName.localeCompare(b.teamName));
-  } catch {
+  } catch (err) {
+    if (err?.code === 'permission-denied') {
+      throw new Error(
+        'Permission denied reading judgeRoster. Ensure updated firestore.rules are published in Firebase Console.'
+      );
+    }
     return [];
   }
 }

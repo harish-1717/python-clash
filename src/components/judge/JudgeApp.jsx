@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Award,
+  ClipboardEdit,
+  LayoutDashboard,
   Loader2,
   LogOut,
-  LayoutDashboard,
-  ClipboardEdit,
   Trophy,
 } from 'lucide-react';
 import { subscribeToAuthState } from '../../firebase/authService';
@@ -15,17 +14,22 @@ import {
   signOutAdmin,
 } from '../../firebase/adminService';
 import {
+  fetchAllJudgeEvaluationsByTeam,
   fetchFinalWinners,
   fetchJudgeConfig,
-  fetchJudgeOwnScores,
   fetchJudgeRoster,
-  saveJudgeScore,
-  submitFinalWinnersAtomic,
+  fetchTeamProgressForJudging,
+  saveTeamEvaluation,
+  submitTwoWinnersAtomic,
 } from '../../firebase/judgeService';
+import {
+  calculateTeamEvaluationTotals,
+  rankTeamsForJudging,
+} from '../../utils/judgeScoring';
 import BrandLogos from '../BrandLogos';
 import JudgeLoginScreen from './JudgeLoginScreen';
 import JudgeDashboard from './JudgeDashboard';
-import JudgeScoreEntry from './JudgeScoreEntry';
+import JudgeTeamScoringSheet from './JudgeTeamScoringSheet';
 import JudgeWinnerSelection from './JudgeWinnerSelection';
 import JudgeWinnerConfirmation from './JudgeWinnerConfirmation';
 import JudgeThankYouPage from './JudgeThankYouPage';
@@ -50,23 +54,31 @@ export default function JudgeApp() {
   );
 
   const [teams, setTeams] = useState([]);
+  const [progressByTeam, setProgressByTeam] = useState({});
+  const [teamProgressLoading, setTeamProgressLoading] = useState(false);
+  const inFlightTeamLoadsRef = useRef({});
+  const [evaluationsByTeam, setEvaluationsByTeam] = useState({});
   const [config, setConfig] = useState({
     maxScore: 100,
     allowIncompleteScoring: false,
     allowJudgeScoreEdit: true,
     configured: false,
   });
-  const [scoresMap, setScoresMap] = useState({});
   const [finalWinners, setFinalWinners] = useState(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState('');
 
-  const [confirmingWinners, setConfirmingWinners] = useState(false);
-  const [selections, setSelections] = useState({
-    firstPlace: null,
-    secondPlace: null,
-    thirdPlace: null,
+  const [selectedTeamId, setSelectedTeamId] = useState(() => {
+    try {
+      return window.sessionStorage.getItem('dexus:judge:selected-team') || null;
+    } catch {
+      return null;
+    }
   });
+  const [confirmingWinners, setConfirmingWinners] = useState(false);
+  const [firstPlaceId, setFirstPlaceId] = useState('');
+  const [secondPlaceId, setSecondPlaceId] = useState('');
+  const [tieBreakerNote, setTieBreakerNote] = useState('');
 
   const navigate = useCallback((targetPath, { replace = false } = {}) => {
     const normalized = normalizeJudgePath(targetPath);
@@ -74,7 +86,10 @@ export default function JudgeApp() {
     if (normalized !== '/judge/winners') {
       setConfirmingWinners(false);
     }
-    if (typeof window !== 'undefined' && window.location.pathname !== normalized) {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname !== normalized
+    ) {
       if (replace) {
         window.history.replaceState({}, '', normalized);
       } else {
@@ -120,133 +135,228 @@ export default function JudgeApp() {
     return () => unsubscribe();
   }, []);
 
-  const loadJudgeData = useCallback(async (uid) => {
-    if (!uid) return;
+  const loadJudgeData = useCallback(async () => {
+    if (!judgeSession?.user?.uid) return;
     setDataLoading(true);
     setDataError('');
     try {
-      const [roster, cfg, scores, winners] = await Promise.all([
+      const [roster, cfg, evals, winners] = await Promise.all([
         fetchJudgeRoster(),
         fetchJudgeConfig(),
-        fetchJudgeOwnScores(uid),
+        fetchAllJudgeEvaluationsByTeam(),
         fetchFinalWinners(),
       ]);
       setTeams(roster);
       setConfig(cfg);
-      setScoresMap(scores);
+      setEvaluationsByTeam(evals);
       setFinalWinners(winners);
+      setSelectedTeamId((prev) => {
+        if (prev && roster.some((t) => t.teamId === prev)) return prev;
+        return roster[0]?.teamId || null;
+      });
     } catch (err) {
-      setDataError(err?.message || 'Unable to load judging data.');
+      setDataError(err?.message || 'Unable to load judge portal data.');
     } finally {
       setDataLoading(false);
     }
-  }, []);
+  }, [judgeSession?.user?.uid]);
+
+  const ensureTeamProgressLoaded = useCallback(
+    async (teamId) => {
+      if (!teamId || !judgeSession?.user?.uid) return;
+      if (progressByTeam[teamId] || inFlightTeamLoadsRef.current[teamId]) {
+        return;
+      }
+      inFlightTeamLoadsRef.current[teamId] = true;
+      setTeamProgressLoading(true);
+      try {
+        const data = await fetchTeamProgressForJudging(teamId, {
+          isAdmin: judgeSession.role === 'admin',
+        });
+        setProgressByTeam((prev) => ({ ...prev, [teamId]: data }));
+      } catch (err) {
+        if (err?.code === 'permission-denied') {
+          setDataError(
+            'Permission denied reading team submissions/progress. Please publish the updated firestore.rules in Firebase Console.'
+          );
+        }
+      } finally {
+        delete inFlightTeamLoadsRef.current[teamId];
+        setTeamProgressLoading(false);
+      }
+    },
+    [judgeSession?.user?.uid, judgeSession?.role, progressByTeam]
+  );
 
   useEffect(() => {
     if (judgeSession?.user?.uid) {
-      loadJudgeData(judgeSession.user.uid);
+      loadJudgeData();
     }
   }, [judgeSession?.user?.uid, loadJudgeData]);
 
-  const scoredCount = useMemo(
-    () => teams.filter((t) => Boolean(scoresMap[t.teamId])).length,
-    [teams, scoresMap]
-  );
-  const allRequiredScored =
-    teams.length > 0 &&
-    (scoredCount === teams.length || Boolean(config?.allowIncompleteScoring));
-
-  // Route guards once data is loaded
   useEffect(() => {
-    if (!judgeSession || dataLoading) return;
-    if (finalWinners?.finalized) {
-      if (route === '/judge/score' || route === '/judge/winners') {
-        navigate('/judge/thank-you', { replace: true });
-      }
-      return;
+    if (route === '/judge/score' && selectedTeamId && judgeSession?.user?.uid) {
+      ensureTeamProgressLoaded(selectedTeamId);
     }
-    if (route === '/judge/thank-you' && !finalWinners?.finalized) {
-      navigate('/judge', { replace: true });
-      return;
+  }, [route, selectedTeamId, judgeSession?.user?.uid, ensureTeamProgressLoaded]);
+
+  // Enforce finalized lock: visiting /judge or any subroute after finalization shows Thank You
+  useEffect(() => {
+    if (finalWinners?.finalized && route !== '/judge/thank-you') {
+      navigate('/judge/thank-you', { replace: true });
     }
-    if (route === '/judge/winners' && !allRequiredScored) {
-      navigate('/judge/score', { replace: true });
-    }
-  }, [
-    judgeSession,
-    dataLoading,
-    finalWinners,
-    route,
-    allRequiredScored,
-    navigate,
-  ]);
+  }, [finalWinners?.finalized, route, navigate]);
+
+  const rankedRows = useMemo(() => {
+    const entries = teams.map((team) => {
+      const progData = progressByTeam[team.teamId] || null;
+      const evalDoc = evaluationsByTeam[team.teamId] || null;
+      const verifiedTotals = progData
+        ? calculateTeamEvaluationTotals(evalDoc, progData.progressByQ)
+        : null;
+
+      return {
+        teamId: team.teamId,
+        teamName: team.teamName,
+        lot: team.lot,
+        college: team.college || '',
+        acceptedCount: progData
+          ? progData.acceptedCount || 0
+          : evalDoc?.perQuestion
+            ? Object.values(evalDoc.perQuestion).filter((q) => q?.accepted)
+                .length
+            : 0,
+        timeExpired: Boolean(progData?.timeExpired),
+        allFiveCompleted:
+          progData?.allFiveCompleted ?? Boolean(evalDoc?.allFiveCompleted),
+        fifthCompletionAtMs:
+          progData?.fifthCompletionAtMs ??
+          evalDoc?.fifthCompletionAtMs ??
+          null,
+        verifiedTestCaseTotal:
+          verifiedTotals?.testCaseTotal ?? evalDoc?.testCaseTotal ?? 0,
+        scoringStatus: evalDoc?.scoringStatus || 'not_started',
+        totalScore:
+          evalDoc && typeof evalDoc.score === 'number' ? evalDoc.score : null,
+        evaluation: evalDoc,
+      };
+    });
+
+    return rankTeamsForJudging(entries);
+  }, [teams, progressByTeam, evaluationsByTeam]);
+
+  const selectedTeam = useMemo(
+    () => teams.find((t) => t.teamId === selectedTeamId) || teams[0] || null,
+    [teams, selectedTeamId]
+  );
 
   const handleGoogleLogin = async () => {
+    const session = await signInJudgeWithGoogle();
     setAuthError('');
-    const result = await signInJudgeWithGoogle();
-    setJudgeSession(result);
+    setJudgeSession({
+      user: session.user,
+      role: session.role,
+      roleName: session.roleName,
+    });
   };
 
   const handleLogout = async () => {
     await signOutAdmin();
     setJudgeSession(null);
     setTeams([]);
-    setScoresMap({});
+    setEvaluationsByTeam({});
+    setProgressByTeam({});
     setFinalWinners(null);
-    setSelections({ firstPlace: null, secondPlace: null, thirdPlace: null });
     navigate('/judge', { replace: true });
   };
 
-  const handleSaveScore = async ({ teamId, teamName, score }) => {
-    await saveJudgeScore({
+  const handleSelectTeam = (teamId) => {
+    setSelectedTeamId(teamId);
+    try {
+      window.sessionStorage.setItem('dexus:judge:selected-team', teamId);
+    } catch {
+      // ignore
+    }
+    navigate('/judge/score');
+  };
+
+  const handleSaveEvaluation = async ({
+    team,
+    evaluation,
+    questionProgressByQ,
+    mode,
+  }) => {
+    const existing = evaluationsByTeam[team.teamId];
+    if (
+      mode === 'draft' &&
+      existing?.scoringStatus === 'in_progress' &&
+      JSON.stringify(existing.questionEvaluations) ===
+        JSON.stringify(evaluation.questionEvaluations) &&
+      JSON.stringify(existing.explanation) ===
+        JSON.stringify(evaluation.explanation)
+    ) {
+      return;
+    }
+
+    const saved = await saveTeamEvaluation({
       judgeUser: judgeSession.user,
       judgeName:
         judgeSession.roleName ||
         judgeSession.user.displayName ||
         judgeSession.user.email,
-      teamId,
-      teamName,
-      score,
-      maxScore: config.maxScore,
-      allowJudgeScoreEdit: config.allowJudgeScoreEdit,
+      team,
+      evaluation,
+      questionProgressByQ,
+      mode,
       isAdmin: judgeSession.role === 'admin',
+      allowJudgeScoreEdit: config.allowJudgeScoreEdit,
     });
-    const freshScores = await fetchJudgeOwnScores(judgeSession.user.uid);
-    setScoresMap(freshScores);
-  };
 
-  const handleChangeSelection = (slotKey, teamObj) => {
-    setSelections((prev) => ({
+    setEvaluationsByTeam((prev) => ({
       ...prev,
-      [slotKey]: teamObj,
+      [team.teamId]: saved,
     }));
   };
 
   const handleConfirmWinners = async () => {
-    const saved = await submitFinalWinnersAtomic({
+    const firstPlace = rankedRows.find((r) => r.teamId === firstPlaceId);
+    const secondPlace = rankedRows.find((r) => r.teamId === secondPlaceId);
+    const finalizedRows = rankedRows.filter(
+      (r) => r.scoringStatus === 'completed'
+    );
+    const autoTop2 = finalizedRows.slice(0, 2).map((r) => ({
+      teamId: r.teamId,
+      teamName: r.teamName,
+      score: r.totalScore,
+    }));
+    const overrodeAutoRank = Boolean(
+      autoTop2.length >= 2 &&
+        (firstPlace?.teamId !== autoTop2[0].teamId ||
+          secondPlace?.teamId !== autoTop2[1].teamId)
+    );
+
+    const saved = await submitTwoWinnersAtomic({
       judgeUser: judgeSession.user,
       judgeName:
         judgeSession.roleName ||
         judgeSession.user.displayName ||
         judgeSession.user.email,
-      firstPlace: selections.firstPlace,
-      secondPlace: selections.secondPlace,
-      thirdPlace: selections.thirdPlace,
+      firstPlace,
+      secondPlace,
+      automaticTop2: autoTop2,
+      overrodeAutoRank,
+      tieBreakerNote,
     });
     setFinalWinners(saved);
-    setConfirmingWinners(false);
     navigate('/judge/thank-you', { replace: true });
   };
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#FFFDF9] to-[#FFF5E8] flex flex-col items-center justify-center gap-3 text-stone-700">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-md">
-          <Award className="w-5 h-5" />
-        </div>
-        <div className="flex items-center gap-2 text-xs font-bold">
-          <Loader2 className="w-4 h-4 animate-spin text-orange-500" />
-          <span>Verifying judge authorization...</span>
+      <div className="min-h-screen bg-[#050608] text-[#F8F9FA] flex items-center justify-center">
+        <div className="flex items-center gap-3 text-sm font-bold text-zinc-300">
+          <Loader2 className="w-5 h-5 animate-spin text-orange-400" />
+          <span>Verifying Judge Session...</span>
         </div>
       </div>
     );
@@ -262,144 +372,173 @@ export default function JudgeApp() {
   }
 
   const isFinalized = Boolean(finalWinners?.finalized);
+  const judgeDisplayName =
+    judgeSession.roleName ||
+    judgeSession.user.displayName ||
+    judgeSession.user.email ||
+    'Judge';
+
+  const firstPlaceObj =
+    rankedRows.find((r) => r.teamId === firstPlaceId) || null;
+  const secondPlaceObj =
+    rankedRows.find((r) => r.teamId === secondPlaceId) || null;
+  const finalizedRows = rankedRows.filter(
+    (r) => r.scoringStatus === 'completed'
+  );
+  const overrodeAutoRank = Boolean(
+    finalizedRows.length >= 2 &&
+      firstPlaceObj &&
+      secondPlaceObj &&
+      (firstPlaceObj.teamId !== finalizedRows[0].teamId ||
+        secondPlaceObj.teamId !== finalizedRows[1].teamId)
+  );
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#FFFDF9] via-[#FFF8F0] to-[#FFEFDF]/50 text-stone-900 flex flex-col overflow-x-hidden">
-      {/* Dedicated Light-Theme Judge Header */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-orange-200/75 px-4 sm:px-6 py-2.5">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/judge')}
-            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
-          >
-            <BrandLogos variant="light" size="sm" />
-          </button>
+    <div className="min-h-screen bg-[#050608] text-[#F8F9FA] flex flex-col">
+      {/* Dark Theme Judge Top Header */}
+      <header className="sticky top-0 z-30 bg-[#050608]/95 backdrop-blur-md border-b border-white/[0.08]">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandLogos variant="dark" size="sm" />
+            <div className="hidden sm:block h-5 w-px bg-white/10" />
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-extrabold text-[#F8F9FA] truncate">
+                Judge Panel
+              </div>
+              <div className="text-[11px] text-zinc-400 truncate">
+                {judgeDisplayName}
+              </div>
+            </div>
+          </div>
 
-          {/* Compact Route Navigation */}
-          <nav className="hidden sm:flex items-center gap-1.5 bg-orange-50/80 border border-orange-200/70 rounded-2xl p-1">
-            <button
-              type="button"
-              onClick={() => navigate('/judge')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                route === '/judge'
-                  ? 'bg-white text-orange-700 shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
+          <div className="flex items-center gap-2">
+            <span
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                isFinalized
+                  ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
+                  : 'bg-orange-400/15 text-orange-300 border-orange-400/30'
               }`}
             >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              Overview
-            </button>
+              {isFinalized ? 'Winners Confirmed' : 'Judging Open'}
+            </span>
 
             {!isFinalized && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate('/judge/score')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                    route === '/judge/score'
-                      ? 'bg-white text-orange-700 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  <ClipboardEdit className="w-3.5 h-3.5" />
-                  Score Teams
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!allRequiredScored}
-                  onClick={() => navigate('/judge/winners')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    route === '/judge/winners'
-                      ? 'bg-white text-orange-700 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  <Trophy className="w-3.5 h-3.5" />
-                  Winners
-                </button>
-              </>
+              <nav className="flex items-center gap-1 bg-[#0B0E14] p-1 rounded-xl border border-white/[0.08]">
+                {[
+                  { path: '/judge', label: 'Teams', icon: LayoutDashboard },
+                  {
+                    path: '/judge/score',
+                    label: 'Score Sheet',
+                    icon: ClipboardEdit,
+                  },
+                  {
+                    path: '/judge/winners',
+                    label: 'Ranking & Winners',
+                    icon: Trophy,
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = route === item.path;
+                  return (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => navigate(item.path)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-orange-500 text-[#050608]'
+                          : 'text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
             )}
 
-            {isFinalized && (
-              <button
-                type="button"
-                onClick={() => navigate('/judge/thank-you')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                  route === '/judge/thank-you'
-                    ? 'bg-white text-orange-700 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                Thank You
-              </button>
-            )}
-          </nav>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 border border-orange-200 text-stone-800 cursor-pointer shrink-0"
-          >
-            <LogOut className="w-3.5 h-3.5 text-orange-600" />
-            Sign Out
-          </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B0E14] border border-white/10 text-xs font-bold text-zinc-300 hover:text-white hover:border-red-400/40 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-5 sm:py-8 space-y-4">
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5 sm:py-7 space-y-4">
         {dataError && (
-          <div className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-700 flex items-center gap-2">
+          <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/35 p-3.5 text-xs sm:text-sm text-[#EF6464] flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{dataError}</span>
           </div>
         )}
 
         {dataLoading ? (
-          <div className="rounded-3xl bg-white border border-orange-200/80 p-10 flex flex-col items-center justify-center gap-3 text-stone-600 shadow-sm">
-            <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
-            <span className="text-sm font-bold">
-              Loading Judging Workspace...
+          <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
+            <Loader2 className="w-6 h-6 animate-spin text-orange-400" />
+            <span className="text-sm font-semibold">
+              Loading teams, verified submissions, and scoring sheets...
             </span>
           </div>
-        ) : route === '/judge/thank-you' && isFinalized ? (
+        ) : isFinalized || route === '/judge/thank-you' ? (
           <JudgeThankYouPage finalWinners={finalWinners} />
-        ) : route === '/judge/score' && !isFinalized ? (
-          <JudgeScoreEntry
-            teams={teams}
-            scoresMap={scoresMap}
-            config={config}
-            isAdmin={judgeSession.role === 'admin'}
-            onSaveScore={handleSaveScore}
-            onContinueToWinners={() => navigate('/judge/winners')}
-          />
-        ) : route === '/judge/winners' && !isFinalized ? (
+        ) : route === '/judge/score' && selectedTeam ? (
+          teamProgressLoading && !progressByTeam[selectedTeam.teamId] ? (
+            <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
+              <Loader2 className="w-6 h-6 animate-spin text-orange-400" />
+              <span className="text-sm font-semibold">
+                Loading {selectedTeam.teamName} submissions...
+              </span>
+            </div>
+          ) : (
+            <JudgeTeamScoringSheet
+              team={selectedTeam}
+              teams={teams}
+              onSwitchTeam={handleSelectTeam}
+              progressData={progressByTeam[selectedTeam.teamId]}
+              existingEvaluation={evaluationsByTeam[selectedTeam.teamId]}
+              judgeUser={judgeSession.user}
+              isAdmin={judgeSession.role === 'admin'}
+              allowJudgeScoreEdit={config.allowJudgeScoreEdit}
+              isWinnersFinalized={isFinalized}
+              onBack={() => navigate('/judge')}
+              onSaveEvaluation={handleSaveEvaluation}
+            />
+          )
+        ) : route === '/judge/winners' ? (
           confirmingWinners ? (
             <JudgeWinnerConfirmation
-              selections={selections}
+              firstPlace={firstPlaceObj}
+              secondPlace={secondPlaceObj}
+              overrodeAutoRank={overrodeAutoRank}
+              tieBreakerNote={tieBreakerNote}
               onBack={() => setConfirmingWinners(false)}
               onConfirmSubmit={handleConfirmWinners}
             />
           ) : (
             <JudgeWinnerSelection
-              teams={teams}
-              scoresMap={scoresMap}
-              selections={selections}
-              onChangeSelection={handleChangeSelection}
-              onBackToScoring={() => navigate('/judge/score')}
+              rankedRows={rankedRows}
+              firstPlaceId={firstPlaceId}
+              secondPlaceId={secondPlaceId}
+              tieBreakerNote={tieBreakerNote}
+              onChangeFirstPlace={setFirstPlaceId}
+              onChangeSecondPlace={setSecondPlaceId}
+              onChangeTieBreakerNote={setTieBreakerNote}
+              onBackToDashboard={() => navigate('/judge')}
               onProceedToConfirm={() => setConfirmingWinners(true)}
             />
           )
         ) : (
           <JudgeDashboard
-            teams={teams}
-            scoresMap={scoresMap}
-            config={config}
-            finalWinners={finalWinners}
-            onStartScoring={() => navigate('/judge/score')}
-            onViewThankYou={() => navigate('/judge/thank-you')}
+            teamRows={rankedRows}
+            onSelectTeam={handleSelectTeam}
+            onGoToRanking={() => navigate('/judge/winners')}
           />
         )}
       </main>

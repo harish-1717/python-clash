@@ -53,6 +53,10 @@ service cloud.firestore {
         get(/databases/$(database)/documents/events/python-clash/judgeConfig/settings).data.allowJudgeScoreEdit != false;
     }
 
+    function isWinnersFinalized(eventId) {
+      return exists(/databases/$(database)/documents/events/$(eventId)/finalWinners/official);
+    }
+
     // Strict admin & judge allowlists: users can only read their own doc; never writable from client
     match /admins/{uid} {
       allow read: if isSignedIn() && request.auth.uid == uid;
@@ -69,9 +73,9 @@ service cloud.firestore {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow write: if false;
 
-      // Per-question persistent code & completion progress
+      // Per-question persistent code & completion progress (no participant PII; readable by judges for evaluation)
       match /events/{eventId}/progress/{questionId} {
-        allow read: if isAdmin() || ownsTeam(teamId);
+        allow read: if isAdmin() || isJudge() || ownsTeam(teamId);
         allow write: if ownsTeam(teamId);
       }
     }
@@ -82,29 +86,35 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Privacy-safe finalized coding snapshot for judges (code + test counts ONLY, no participant PII)
+    match /events/{eventId}/judgeSubmissions/{teamId} {
+      allow read: if isAdmin() || isJudge();
+      allow create, update: if isAdmin() || ownsTeam(teamId);
+      allow delete: if false;
+    }
+
     // Judge scoring configuration (maxScore, allowIncompleteScoring, allowJudgeScoreEdit)
     match /events/{eventId}/judgeConfig/{docId} {
       allow read: if isJudge();
       allow write: if isAdmin();
     }
 
-    // Judge score records (per judgeUid + teamId)
+    // Judge score records (canonical per-team evaluation, locked once winners are finalized)
     match /events/{eventId}/judgeScores/{scoreId} {
-      allow read: if isAdmin() || (isJudge() && resource.data.judgeUid == request.auth.uid);
+      allow read: if isAdmin() || isJudge();
       allow create: if isJudge() &&
+        !isWinnersFinalized(eventId) &&
         request.resource.data.judgeUid == request.auth.uid &&
         request.resource.data.eventId == eventId &&
         request.resource.data.score is number &&
         request.resource.data.score >= 0 &&
         request.resource.data.score <= configuredMaxScore();
-      allow update: if (
+      allow update: if !isWinnersFinalized(eventId) && (
         isAdmin() || (
           isJudge() &&
-          resource.data.judgeUid == request.auth.uid &&
           judgeEditAllowed()
         )
       ) &&
-        request.resource.data.judgeUid == resource.data.judgeUid &&
         request.resource.data.teamId == resource.data.teamId &&
         request.resource.data.score is number &&
         request.resource.data.score >= 0 &&
@@ -118,13 +128,16 @@ service cloud.firestore {
       allow create: if isJudge() &&
         request.resource.data.judgeUid == request.auth.uid &&
         request.resource.data.eventId == eventId &&
-        request.resource.data.finalized == true;
+        request.resource.data.finalized == true &&
+        request.resource.data.firstPlace.teamId is string &&
+        request.resource.data.secondPlace.teamId is string &&
+        request.resource.data.firstPlace.teamId != request.resource.data.secondPlace.teamId;
       allow update, delete: if false;
     }
 
-    // Persistent competition sessions (01:00:30 timer)
+    // Persistent competition sessions (01:00:30 timer; readable by judges for start/completion timestamps)
     match /events/{eventId}/sessions/{teamId} {
-      allow read: if isAdmin() || ownsTeam(teamId);
+      allow read: if isAdmin() || isJudge() || ownsTeam(teamId);
       allow create: if ownsTeam(teamId) &&
         request.resource.data.teamId == teamId &&
         request.resource.data.uid == request.auth.uid;
@@ -133,9 +146,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Full submission attempt history per team
+    // Full submission attempt history per team (no participant PII; readable by judges)
     match /events/{eventId}/submissions/{teamId}/attempts/{attemptId} {
-      allow read: if isAdmin() || ownsTeam(teamId);
+      allow read: if isAdmin() || isJudge() || ownsTeam(teamId);
       allow create: if ownsTeam(teamId) &&
         request.resource.data.teamId == teamId &&
         request.resource.data.uid == request.auth.uid;

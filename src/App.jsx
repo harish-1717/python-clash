@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import {
@@ -18,12 +18,15 @@ import {
 import { QUESTIONS } from './data/questions';
 import BrandLogos from './components/BrandLogos';
 import LoginScreen from './components/LoginScreen';
-import WelcomePage from './components/WelcomePage';
-import EnvironmentLoaderPage from './components/EnvironmentLoaderPage';
-import Workspace from './components/Workspace';
-import ThankYouPage from './components/ThankYouPage';
-import AdminPortal from './components/admin/AdminPortal';
-import JudgeApp from './components/judge/JudgeApp';
+
+const WelcomePage = lazy(() => import('./components/WelcomePage'));
+const EnvironmentLoaderPage = lazy(
+  () => import('./components/EnvironmentLoaderPage')
+);
+const Workspace = lazy(() => import('./components/Workspace'));
+const ThankYouPage = lazy(() => import('./components/ThankYouPage'));
+const AdminPortal = lazy(() => import('./components/admin/AdminPortal'));
+const JudgeApp = lazy(() => import('./components/judge/JudgeApp'));
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -67,13 +70,24 @@ export default function App() {
 
   return (
     <AppErrorBoundary>
-      {isAdminRoute ? (
-        <AdminPortal />
-      ) : isJudgeRoute ? (
-        <JudgeApp />
-      ) : (
-        <ParticipantApp />
-      )}
+      <Suspense
+        fallback={
+          <div className="min-h-screen w-full bg-[#050608] text-[#F8F9FA] flex items-center justify-center">
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-zinc-400">
+              <Loader2 className="w-4 h-4 animate-spin text-orange-400" />
+              <span>Loading Python Clash...</span>
+            </div>
+          </div>
+        }
+      >
+        {isAdminRoute ? (
+          <AdminPortal />
+        ) : isJudgeRoute ? (
+          <JudgeApp />
+        ) : (
+          <ParticipantApp />
+        )}
+      </Suspense>
     </AppErrorBoundary>
   );
 }

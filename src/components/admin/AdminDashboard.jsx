@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Terminal,
   LogOut,
@@ -38,8 +38,11 @@ export default function AdminDashboard({ adminUser, roleName, onLogout }) {
     return () => unsubscribe();
   }, []);
 
+  const rosterSyncedCountRef = useRef(0);
+
   useEffect(() => {
-    if (teams.length > 0) {
+    if (teams.length > 0 && rosterSyncedCountRef.current !== teams.length) {
+      rosterSyncedCountRef.current = teams.length;
       syncJudgeRosterFromTeams(teams, adminUser).catch(() => {});
     }
   }, [teams, adminUser]);
@@ -190,7 +193,7 @@ export default function AdminDashboard({ adminUser, roleName, onLogout }) {
         <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3">
           {[
             { id: 'teams', label: 'Competition & Teams', icon: Users },
-            { id: 'results', label: 'Judge Results & Winners', icon: Trophy },
+            { id: 'results', label: 'Python Clash – Results & Judging', icon: Trophy },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -223,7 +226,12 @@ export default function AdminDashboard({ adminUser, roleName, onLogout }) {
         )}
 
         {activeTab === 'results' ? (
-          <AdminJudgeResults adminUser={adminUser} teams={teams} />
+          <AdminJudgeResults
+            adminUser={adminUser}
+            teams={teams}
+            finalsMap={finalsMap}
+            sessionsMap={sessionsMap}
+          />
         ) : selectedRow ? (
           <AdminTeamDetail
             row={selectedRow}

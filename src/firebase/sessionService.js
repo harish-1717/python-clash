@@ -286,6 +286,22 @@ export async function finalizeCompetitionAtomic({
     'finalSubmissions',
     team.teamId
   );
+  const judgeSubRef = doc(
+    db,
+    'events',
+    PYTHON_CLASH_EVENT_ID,
+    'judgeSubmissions',
+    team.teamId
+  );
+
+  const judgeSafeSnapshot = {
+    teamId: team.teamId,
+    eventId: PYTHON_CLASH_EVENT_ID,
+    finalStatus: reportData.finalStatus,
+    finalizationReason: reason,
+    questions: reportData.questions,
+    updatedAt: serverTimestamp(),
+  };
 
   try {
     const txResult = await runTransaction(db, async (tx) => {
@@ -315,6 +331,7 @@ export async function finalizeCompetitionAtomic({
       });
 
       tx.set(finalRef, reportData);
+      tx.set(judgeSubRef, judgeSafeSnapshot, { merge: true });
       return {
         alreadyFinalized: false,
         finalReport: {

@@ -54,3 +54,19 @@ export function validateWinnerSelection({
   }
   return { valid: true, error: '' };
 }
+
+export function validateTwoWinnersSelection({ firstPlaceId, secondPlaceId }) {
+  if (!firstPlaceId || !secondPlaceId) {
+    return {
+      valid: false,
+      error: 'Select both First Place and Second Place teams before continuing.',
+    };
+  }
+  if (firstPlaceId === secondPlaceId) {
+    return {
+      valid: false,
+      error: 'First Place and Second Place must be two different teams.',
+    };
+  }
+  return { valid: true, error: '' };
+}

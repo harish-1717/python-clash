@@ -12,7 +12,7 @@ function makeFixtures() {
       id: 'anjac__bsc-it',
       teamId: 'anjac__bsc-it',
       teamName: '  Phoenix  ',
-      email: 'phoenix@example.com',
+      email: 'Phoenix@Example.com',
       college: 'ANJAC',
       programme: 'B.Sc IT',
       uid: 'secret-firebase-uid-1',
@@ -21,6 +21,7 @@ function makeFixtures() {
         {
           participantId: 'PRT-1',
           name: 'Participant One',
+          email: '  P1@Example.com ',
           mobile: '9999999999',
           individualProgramme: 'B.Sc IT',
         },
@@ -191,11 +192,15 @@ test('buildOfficialResultsExport produces valid schema v1 JSON with all teams, m
   assert.equal(first.registration.registrationStatus, 'registered');
   assert.equal(first.members.length, 2);
   assert.equal(first.members[0].name, 'Participant One');
-  assert.equal(first.members[0].email, null); // not inferred
+  assert.equal(first.members[0].email, 'p1@example.com'); // trimmed & lowercased
   assert.equal(first.members[0].programme, 'B.Sc IT');
   assert.equal(first.members[0].role, null);
   assert.equal(first.members[1].email, 'p2@example.com');
   assert.equal(first.members[1].role, 'team_lead');
+
+  // Solo-participant teams resolve actual registered email from team.email
+  assert.equal(second.members[0].email, 'titans@example.com');
+  assert.equal(third.members[0].email, 'beyonders@example.com');
 
   assert.equal(first.judging.judgeScore, 92);
   assert.equal(first.judging.rank, 1);
@@ -263,4 +268,22 @@ test('buildOfficialResultsExport blocks confirmed export on integrity errors', (
   const dupRes = buildOfficialResultsExport(dupFixtures);
   assert.equal(dupRes.valid, false);
   assert.ok(dupRes.errors.some((e) => /duplicate team/i.test(e)));
+
+  // Multi-member team missing individual email must NOT substitute team.email
+  const multiMissing = makeFixtures();
+  delete multiMissing.teams[0].participants[0].email;
+  const multiRes = buildOfficialResultsExport(multiMissing);
+  assert.equal(multiRes.valid, false);
+  assert.ok(
+    multiRes.errors.some((e) => /Participant One.*missing a registered email/i.test(e))
+  );
+
+  // Duplicate member email across two different teams must be rejected
+  const dupEmailFixtures = makeFixtures();
+  dupEmailFixtures.teams[1].email = 'p2@example.com';
+  const dupEmailRes = buildOfficialResultsExport(dupEmailFixtures);
+  assert.equal(dupEmailRes.valid, false);
+  assert.ok(
+    dupEmailRes.errors.some((e) => /duplicate member email "p2@example\.com"/i.test(e))
+  );
 });

@@ -3,6 +3,7 @@ import { toMillisSafe } from './timeUtils.js';
 
 export const OFFICIAL_RESULTS_SCHEMA_VERSION = 1;
 export const OFFICIAL_RESULTS_FILENAME = 'python-clash-official-results.json';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
  * Generates a consistent normalized team key via trimming and lowercase normalization.
@@ -12,6 +13,10 @@ export function normalizeTeamKey(teamName) {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ');
+}
+
+export function normalizeEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
 function toIsoTimestampOrNull(value) {
@@ -24,36 +29,94 @@ function toIsoTimestampOrNull(value) {
   return ms !== null && Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function mapMemberRecord(participant) {
-  if (!participant || typeof participant !== 'object') {
+function resolveParticipantEmail(participant, team, participantCount) {
+  const candidates = [
+    participant?.email,
+    participant?.memberEmail,
+    participant?.registeredEmail,
+    participant?.userEmail,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      const trimmed = candidate.trim();
+      return {
+        rawEmail: trimmed,
+        normalizedEmail: trimmed.toLowerCase(),
+        source: 'participant_record',
+      };
+    }
+  }
+
+  // In Python Clash's solo-participant registration schema, the team's registered
+  // email (also stored as the Firebase Auth account email) belongs to that sole participant.
+  // Never substitute team.email across multiple members.
+  if (
+    participantCount === 1 &&
+    typeof team?.email === 'string' &&
+    team.email.trim()
+  ) {
+    const trimmed = team.email.trim();
     return {
-      name: null,
-      email: null,
-      programme: null,
-      role: null,
+      rawEmail: trimmed,
+      normalizedEmail: trimmed.toLowerCase(),
+      source: 'sole_participant_registration',
     };
   }
+
   return {
-    name:
-      typeof participant.name === 'string' && participant.name.trim()
-        ? participant.name.trim()
-        : null,
-    email:
-      typeof participant.email === 'string' && participant.email.trim()
-        ? participant.email.trim()
-        : null,
-    programme:
-      typeof participant.individualProgramme === 'string' &&
-      participant.individualProgramme.trim()
-        ? participant.individualProgramme.trim()
-        : typeof participant.programme === 'string' &&
-            participant.programme.trim()
-          ? participant.programme.trim()
+    rawEmail: null,
+    normalizedEmail: null,
+    source:
+      participantCount > 1
+        ? 'missing_individual_email_in_multi_member_team'
+        : 'missing_registration_email',
+  };
+}
+
+function mapMemberRecord(participant, team, participantCount) {
+  if (!participant || typeof participant !== 'object') {
+    return {
+      member: {
+        name: null,
+        email: null,
+        programme: null,
+        role: null,
+      },
+      emailMeta: {
+        rawEmail: null,
+        normalizedEmail: null,
+        source: 'invalid_participant_record',
+      },
+    };
+  }
+
+  const emailMeta = resolveParticipantEmail(
+    participant,
+    team,
+    participantCount
+  );
+
+  return {
+    member: {
+      name:
+        typeof participant.name === 'string' && participant.name.trim()
+          ? participant.name.trim()
           : null,
-    role:
-      typeof participant.role === 'string' && participant.role.trim()
-        ? participant.role.trim()
-        : null,
+      email: emailMeta.normalizedEmail || null,
+      programme:
+        typeof participant.individualProgramme === 'string' &&
+        participant.individualProgramme.trim()
+          ? participant.individualProgramme.trim()
+          : typeof participant.programme === 'string' &&
+              participant.programme.trim()
+            ? participant.programme.trim()
+            : null,
+      role:
+        typeof participant.role === 'string' && participant.role.trim()
+          ? participant.role.trim()
+          : null,
+    },
+    emailMeta,
   };
 }
 
@@ -154,6 +217,7 @@ export function buildOfficialResultsExport({
 
   const seenTeamIds = new Set();
   const seenTeamKeys = new Set();
+  const seenMemberEmails = new Map();
   const exportedTeams = [];
 
   for (const team of teams) {
@@ -270,9 +334,65 @@ export function buildOfficialResultsExport({
       }
     }
 
-    const members = Array.isArray(team?.participants)
-      ? team.participants.map(mapMemberRecord)
+    const rawParticipants = Array.isArray(team?.participants)
+      ? team.participants
       : [];
+    const participantCount = rawParticipants.length;
+
+    if (participantCount === 0) {
+      errors.push(
+        `Team "${rawTeamName}" has no registered members in participants[].`
+      );
+    }
+
+    const members = rawParticipants.map((participant, memberIdx) => {
+      const { member, emailMeta } = mapMemberRecord(
+        participant,
+        team,
+        participantCount
+      );
+      const memberLabel =
+        member.name ||
+        participant?.participantId ||
+        `Member #${memberIdx + 1}`;
+
+      if (
+        participant?.teamId &&
+        String(participant.teamId).trim() !== String(teamId).trim()
+      ) {
+        errors.push(
+          `Team "${rawTeamName}" member "${memberLabel}" belongs to mismatched teamId "${participant.teamId}".`
+        );
+      }
+
+      if (!emailMeta.normalizedEmail) {
+        const reason =
+          emailMeta.source === 'missing_individual_email_in_multi_member_team'
+            ? 'no individual email on participant record (cannot substitute team email for multi-member team)'
+            : 'no email found on participant record or team registration';
+        errors.push(
+          `Team "${rawTeamName}" member "${memberLabel}" is missing a registered email (${reason}).`
+        );
+      } else if (!EMAIL_REGEX.test(emailMeta.normalizedEmail)) {
+        errors.push(
+          `Team "${rawTeamName}" member "${memberLabel}" has an invalid email "${emailMeta.rawEmail}".`
+        );
+      } else {
+        const existingOwner = seenMemberEmails.get(emailMeta.normalizedEmail);
+        if (existingOwner) {
+          errors.push(
+            `Duplicate member email "${emailMeta.normalizedEmail}" for team "${rawTeamName}" member "${memberLabel}" (already assigned to team "${existingOwner.teamName}" member "${existingOwner.memberLabel}").`
+          );
+        } else {
+          seenMemberEmails.set(emailMeta.normalizedEmail, {
+            teamName: rawTeamName,
+            memberLabel,
+          });
+        }
+      }
+
+      return member;
+    });
 
     const completionMs =
       rankedRow?.fifthCompletionAtMs ?? evalDoc?.fifthCompletionAtMs ?? null;

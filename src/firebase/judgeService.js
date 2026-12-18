@@ -25,6 +25,7 @@ import {
 } from '../utils/judgeScoring';
 import { toMillisSafe } from '../utils/timeUtils';
 import { QUESTIONS } from '../data/questions';
+import { buildDexusEventResultsPayload } from '../utils/dexusPoints';
 
 export {
   validateScoreInput,
@@ -319,6 +320,20 @@ export async function fetchFinalWinners() {
 }
 
 /**
+ * Admin-only fetch of the event's overall DEXUS competition points record.
+ * Returns null for non-admins (enforced by Firestore Security Rules) or if not yet finalized.
+ */
+export async function fetchDexusEventResults(eventId = PYTHON_CLASH_EVENT_ID) {
+  try {
+    const ref = doc(db, 'dexusEventResults', eventId);
+    const snap = await getDoc(ref);
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Atomically finalizes First, Second, and Third place winners in Firestore.
  * Prevents duplicate or partial winner submissions.
  */
@@ -345,6 +360,7 @@ export async function submitFinalWinnersAtomic({
     'finalWinners',
     'official'
   );
+  const eventResultsRef = doc(db, 'dexusEventResults', PYTHON_CLASH_EVENT_ID);
 
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -356,6 +372,7 @@ export async function submitFinalWinnersAtomic({
 
     const resolvedName =
       judgeName || judgeUser.displayName || judgeUser.email || 'Admin';
+    const nowIso = new Date().toISOString();
 
     const payload = {
       eventId: PYTHON_CLASH_EVENT_ID,
@@ -382,10 +399,23 @@ export async function submitFinalWinnersAtomic({
         score: thirdPlace.score,
       },
       submittedAt: serverTimestamp(),
-      clientSubmittedAt: new Date().toISOString(),
+      clientSubmittedAt: nowIso,
     };
 
+    const dexusResultsPayload = buildDexusEventResultsPayload({
+      eventId: PYTHON_CLASH_EVENT_ID,
+      firstPlace,
+      secondPlace,
+      judgeUser,
+      judgeName: resolvedName,
+      clientAwardedAt: nowIso,
+    });
+
     tx.set(ref, payload);
+    tx.set(eventResultsRef, {
+      ...dexusResultsPayload,
+      awardedAt: serverTimestamp(),
+    });
     return payload;
   });
 }
@@ -762,6 +792,7 @@ export async function submitTwoWinnersAtomic({
     'finalWinners',
     'official'
   );
+  const eventResultsRef = doc(db, 'dexusEventResults', PYTHON_CLASH_EVENT_ID);
 
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -773,6 +804,7 @@ export async function submitTwoWinnersAtomic({
 
     const resolvedName =
       judgeName || judgeUser.displayName || judgeUser.email || 'Judge';
+    const nowIso = new Date().toISOString();
 
     const payload = {
       eventId: PYTHON_CLASH_EVENT_ID,
@@ -802,10 +834,23 @@ export async function submitTwoWinnersAtomic({
       overrodeAutoRank: Boolean(overrodeAutoRank),
       tieBreakerNote: String(tieBreakerNote || '').trim(),
       submittedAt: serverTimestamp(),
-      clientSubmittedAt: new Date().toISOString(),
+      clientSubmittedAt: nowIso,
     };
 
+    const dexusResultsPayload = buildDexusEventResultsPayload({
+      eventId: PYTHON_CLASH_EVENT_ID,
+      firstPlace,
+      secondPlace,
+      judgeUser,
+      judgeName: resolvedName,
+      clientAwardedAt: nowIso,
+    });
+
     tx.set(ref, payload);
+    tx.set(eventResultsRef, {
+      ...dexusResultsPayload,
+      awardedAt: serverTimestamp(),
+    });
     return payload;
   });
 }

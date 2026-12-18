@@ -25,12 +25,12 @@ export default function JudgeWinnerConfirmation({
 
   const rows = [
     {
-      position: 'First Place Winner',
+      position: 'First Prize (1st Place)',
       team: firstPlace,
       badge: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
     },
     {
-      position: 'Second Place Winner',
+      position: 'Second Prize (2nd Place)',
       team: secondPlace,
       badge: 'bg-white/[0.08] text-zinc-200 border-white/15',
     },

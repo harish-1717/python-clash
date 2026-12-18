@@ -126,12 +126,43 @@ service cloud.firestore {
     match /events/{eventId}/finalWinners/{docId} {
       allow read: if isJudge();
       allow create: if isJudge() &&
+        docId == 'official' &&
         request.resource.data.judgeUid == request.auth.uid &&
         request.resource.data.eventId == eventId &&
         request.resource.data.finalized == true &&
         request.resource.data.firstPlace.teamId is string &&
         request.resource.data.secondPlace.teamId is string &&
         request.resource.data.firstPlace.teamId != request.resource.data.secondPlace.teamId;
+      allow update, delete: if false;
+    }
+
+    // Admin-only overall DEXUS competition points per event (e.g. dexusEventResults/python-clash).
+    // Judges create this atomically alongside finalWinners/official with fixed 20/10 points,
+    // but CANNOT read, modify, or delete competition points. Participants have zero access.
+    match /dexusEventResults/{eventId} {
+      allow read: if isAdmin();
+      allow create: if isJudge() &&
+        eventId == 'python-clash' &&
+        request.resource.data.eventId == eventId &&
+        request.resource.data.finalized == true &&
+        request.resource.data.awardedByJudgeUid == request.auth.uid &&
+        request.resource.data.firstPlace.teamId is string &&
+        request.resource.data.firstPlace.position == 1 &&
+        request.resource.data.firstPlace.prize == 'First Prize' &&
+        request.resource.data.firstPlace.points == 20 &&
+        request.resource.data.secondPlace.teamId is string &&
+        request.resource.data.secondPlace.position == 2 &&
+        request.resource.data.secondPlace.prize == 'Second Prize' &&
+        request.resource.data.secondPlace.points == 10 &&
+        request.resource.data.firstPlace.teamId != request.resource.data.secondPlace.teamId &&
+        request.resource.data.teamPoints is map &&
+        request.resource.data.teamPoints.size() == 2 &&
+        request.resource.data.teamPoints[request.resource.data.firstPlace.teamId] == 20 &&
+        request.resource.data.teamPoints[request.resource.data.secondPlace.teamId] == 10 &&
+        existsAfter(/databases/$(database)/documents/events/$(eventId)/finalWinners/official) &&
+        getAfter(/databases/$(database)/documents/events/$(eventId)/finalWinners/official).data.finalized == true &&
+        getAfter(/databases/$(database)/documents/events/$(eventId)/finalWinners/official).data.firstPlace.teamId == request.resource.data.firstPlace.teamId &&
+        getAfter(/databases/$(database)/documents/events/$(eventId)/finalWinners/official).data.secondPlace.teamId == request.resource.data.secondPlace.teamId;
       allow update, delete: if false;
     }
 

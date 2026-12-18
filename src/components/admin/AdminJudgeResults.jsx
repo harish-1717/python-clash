@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Download,
   Eye,
+  FileJson,
   History,
   Lock,
   RefreshCw,
@@ -14,12 +16,21 @@ import {
 } from 'lucide-react';
 import {
   fetchAllJudgeEvaluationsByTeam,
+  fetchDexusEventResults,
   fetchFinalWinners,
   fetchJudgeConfig,
   fetchTeamProgressForJudging,
   saveJudgeConfig,
   syncJudgeRosterFromTeams,
 } from '../../firebase/judgeService';
+import {
+  PYTHON_CLASH_EVENT_ID,
+  resolveTeamDexusPoints,
+} from '../../utils/dexusPoints';
+import {
+  OFFICIAL_RESULTS_FILENAME,
+  buildOfficialResultsExport,
+} from '../../utils/officialResultsExport';
 import {
   QUESTION_COMPLEXITY_RUBRIC,
   calculateTeamEvaluationTotals,
@@ -52,22 +63,26 @@ export default function AdminJudgeResults({
   const [evaluationsByTeam, setEvaluationsByTeam] = useState({});
   const [cachedProgressByTeam, setCachedProgressByTeam] = useState({});
   const [finalWinners, setFinalWinners] = useState(null);
+  const [dexusEventResults, setDexusEventResults] = useState(null);
   const [selectedDetailRow, setSelectedDetailRow] = useState(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
+  const [officialExportFeedback, setOfficialExportFeedback] = useState(null);
 
   const loadResults = useCallback(async () => {
     setError('');
     try {
-      const [cfg, evals, winners] = await Promise.all([
+      const [cfg, evals, winners, eventResults] = await Promise.all([
         fetchJudgeConfig(),
         fetchAllJudgeEvaluationsByTeam(),
         fetchFinalWinners(),
+        fetchDexusEventResults(),
       ]);
       setConfig(cfg);
       setAllowEdit(cfg.allowJudgeScoreEdit);
       setEvaluationsByTeam(evals);
       setFinalWinners(winners);
+      setDexusEventResults(eventResults);
     } catch (err) {
       setError(err?.message || 'Failed to load judging results.');
     }
@@ -170,6 +185,11 @@ export default function AdminJudgeResults({
         explanationTotal: evalDoc?.explanationTotal ?? totals.explanationTotal,
         totalScore:
           evalDoc && typeof evalDoc.score === 'number' ? evalDoc.score : null,
+        dexusAward: resolveTeamDexusPoints({
+          eventResults: dexusEventResults,
+          finalWinners,
+          teamId,
+        }),
         totals,
         evaluation: evalDoc,
         progressByQ,
@@ -177,7 +197,14 @@ export default function AdminJudgeResults({
     });
 
     return rankTeamsForJudging(entries);
-  }, [teams, finalsMap, cachedProgressByTeam, evaluationsByTeam]);
+  }, [
+    teams,
+    finalsMap,
+    cachedProgressByTeam,
+    evaluationsByTeam,
+    dexusEventResults,
+    finalWinners,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(rankedRows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -209,7 +236,9 @@ export default function AdminJudgeResults({
       'Time Complexity (/20)',
       'Space Complexity (/10)',
       'Explanation (/20)',
-      'Total (/100)',
+      'Python Clash Total (/100)',
+      'Prize',
+      'Overall DEXUS Points',
       '5th Question Completion (IST)',
       'Judging Status',
     ];
@@ -227,6 +256,8 @@ export default function AdminJudgeResults({
           r.spaceComplexityTotal,
           r.explanationTotal,
           r.totalScore ?? '—',
+          r.dexusAward?.prize || '—',
+          r.dexusAward?.points ?? 0,
           r.allFiveCompleted && r.fifthCompletionAtMs
             ? formatIST(r.fifthCompletionAtMs)
             : 'Incomplete',
@@ -253,10 +284,37 @@ export default function AdminJudgeResults({
   };
 
   const handleExportJSON = () => {
+    const firstAward = resolveTeamDexusPoints({
+      eventResults: dexusEventResults,
+      finalWinners,
+      teamId: finalWinners?.firstPlace?.teamId,
+    });
+    const secondAward = resolveTeamDexusPoints({
+      eventResults: dexusEventResults,
+      finalWinners,
+      teamId: finalWinners?.secondPlace?.teamId,
+    });
+
     const payload = {
+      eventId: PYTHON_CLASH_EVENT_ID,
       exportedAt: new Date().toISOString(),
       winnersFinalized: Boolean(finalWinners?.finalized),
       finalWinners,
+      overallDexusPoints: dexusEventResults || (finalWinners?.finalized
+        ? {
+            eventId: PYTHON_CLASH_EVENT_ID,
+            firstPlace: {
+              ...finalWinners.firstPlace,
+              prize: 'First Prize',
+              points: firstAward?.points ?? 20,
+            },
+            secondPlace: {
+              ...finalWinners.secondPlace,
+              prize: 'Second Prize',
+              points: secondAward?.points ?? 10,
+            },
+          }
+        : null),
       scoreboard: rankedRows.map((r) => ({
         rank: r.rank,
         teamId: r.teamId,
@@ -267,6 +325,8 @@ export default function AdminJudgeResults({
         spaceComplexityTotal: r.spaceComplexityTotal,
         explanationTotal: r.explanationTotal,
         totalScore: r.totalScore,
+        prize: r.dexusAward?.prize || null,
+        overallDexusPoints: r.dexusAward?.points ?? 0,
         fifthCompletionAtMs: r.fifthCompletionAtMs,
         scoringStatus: r.scoringStatus,
       })),
@@ -286,6 +346,65 @@ export default function AdminJudgeResults({
   const completedCount = rankedRows.filter(
     (r) => r.scoringStatus === 'completed'
   ).length;
+
+  const officialExportPreview = useMemo(
+    () =>
+      buildOfficialResultsExport({
+        teams,
+        rankedRows,
+        evaluationsByTeam,
+        finalWinners,
+        dexusEventResults,
+        maxScore: config.maxScore,
+      }),
+    [
+      teams,
+      rankedRows,
+      evaluationsByTeam,
+      finalWinners,
+      dexusEventResults,
+      config.maxScore,
+    ]
+  );
+
+  const handleExportOfficialJSON = () => {
+    const nowIso = new Date().toISOString();
+    const result = buildOfficialResultsExport({
+      teams,
+      rankedRows,
+      evaluationsByTeam,
+      finalWinners,
+      dexusEventResults,
+      maxScore: config.maxScore,
+      exportedAt: nowIso,
+    });
+
+    if (!result.valid) {
+      setOfficialExportFeedback({
+        type: 'error',
+        message: result.errors.join(' '),
+        warnings: result.warnings,
+      });
+      return;
+    }
+
+    const blob = new Blob([JSON.stringify(result.payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = OFFICIAL_RESULTS_FILENAME;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    setOfficialExportFeedback({
+      type: 'success',
+      message: `Exported ${result.summary.totalTeams} team(s) to ${OFFICIAL_RESULTS_FILENAME} (${result.summary.resultStatus}).`,
+      warnings: result.warnings,
+      exportedAt: result.summary.exportedAt,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -336,6 +455,124 @@ export default function AdminJudgeResults({
         </div>
       )}
 
+      {/* Official Event Results Export (Schema v1 for Central DEXUS Registration) */}
+      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <FileJson className="w-4 h-4 text-orange-400" />
+              <h3 className="text-sm font-bold text-[#F8F9FA]">
+                Official Event Results Export
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                  officialExportPreview.summary.resultStatus === 'confirmed'
+                    ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
+                    : 'bg-amber-400/15 text-amber-300 border-amber-400/30'
+                }`}
+              >
+                {officialExportPreview.summary.resultStatus === 'confirmed'
+                  ? 'Confirmed'
+                  : 'Pending'}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400">
+              Standardized schema v1 JSON containing all registered teams,
+              members, finalized judge scores, and DEXUS overall points for{' '}
+              <code className="text-zinc-300">{OFFICIAL_RESULTS_FILENAME}</code>.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportOfficialJSON}
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-[#050608] text-xs font-extrabold hover:brightness-110 transition-all cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Export Complete Results (JSON)
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl bg-[#050608] border border-white/[0.06] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              Total Teams
+            </div>
+            <div className="text-lg font-black font-mono text-[#F8F9FA]">
+              {officialExportPreview.summary.totalTeams}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#050608] border border-white/[0.06] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              First-Prize Winners
+            </div>
+            <div className="text-lg font-black font-mono text-amber-300">
+              {officialExportPreview.summary.firstPrizeCount}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#050608] border border-white/[0.06] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              Second-Prize Winners
+            </div>
+            <div className="text-lg font-black font-mono text-zinc-200">
+              {officialExportPreview.summary.secondPrizeCount}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#050608] border border-white/[0.06] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              Export Timestamp (IST)
+            </div>
+            <div className="text-xs font-mono font-bold text-zinc-300 mt-1 truncate">
+              {formatIST(
+                officialExportFeedback?.exportedAt ||
+                  officialExportPreview.summary.exportedAt
+              )}
+            </div>
+          </div>
+        </div>
+
+        {!officialExportPreview.valid && (
+          <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/35 p-3 text-xs text-[#EF6464] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold">
+                Data integrity check failed — confirmed export blocked:
+              </div>
+              <ul className="list-disc list-inside mt-1 space-y-0.5">
+                {officialExportPreview.errors.map((errMsg, idx) => (
+                  <li key={idx}>{errMsg}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {officialExportPreview.valid &&
+          officialExportPreview.warnings.length > 0 && (
+            <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 p-3 text-xs text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+              <span>{officialExportPreview.warnings.join(' ')}</span>
+            </div>
+          )}
+
+        {officialExportFeedback && (
+          <div
+            className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${
+              officialExportFeedback.type === 'success'
+                ? 'bg-[#35C98B]/10 border-[#35C98B]/30 text-[#35C98B]'
+                : 'bg-[#EF6464]/10 border-[#EF6464]/35 text-[#EF6464]'
+            }`}
+          >
+            {officialExportFeedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{officialExportFeedback.message}</span>
+          </div>
+        )}
+      </div>
+
       {/* A. Final Winners + D. Winner Confirmation Status */}
       <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -372,16 +609,32 @@ export default function AdminJudgeResults({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
                 {
-                  label: 'First Place Winner',
+                  label: 'First Prize',
                   data: finalWinners.firstPlace,
+                  points:
+                    resolveTeamDexusPoints({
+                      eventResults: dexusEventResults,
+                      finalWinners,
+                      teamId: finalWinners.firstPlace?.teamId,
+                    })?.points ?? 20,
                   tone: 'border-amber-400/45 bg-gradient-to-br from-amber-500/12 to-[#050608]',
                   badge: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+                  pointsTone:
+                    'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
                 },
                 {
-                  label: 'Second Place Winner',
+                  label: 'Second Prize',
                   data: finalWinners.secondPlace,
+                  points:
+                    resolveTeamDexusPoints({
+                      eventResults: dexusEventResults,
+                      finalWinners,
+                      teamId: finalWinners.secondPlace?.teamId,
+                    })?.points ?? 10,
                   tone: 'border-zinc-400/35 bg-gradient-to-br from-zinc-400/10 to-[#050608]',
                   badge: 'bg-white/[0.08] text-zinc-200 border-white/15',
+                  pointsTone:
+                    'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
                 },
               ].map((w) => (
                 <div
@@ -394,31 +647,103 @@ export default function AdminJudgeResults({
                     >
                       {w.label}
                     </span>
-                    <span className="font-mono text-base font-black text-orange-300">
+                    <span className="font-mono text-sm font-black text-orange-300">
                       {w.data?.score ?? '—'} / 100
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <LotEmblem
-                      lot={resolveTeamLot(w.data)}
-                      size={40}
-                      className="shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-lg font-extrabold text-[#F8F9FA] truncate">
-                        {w.data?.teamName || '—'}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <LotEmblem
+                        lot={resolveTeamLot(w.data)}
+                        size={40}
+                        className="shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-lg font-extrabold text-[#F8F9FA] truncate">
+                          {w.data?.teamName || '—'}
+                        </div>
+                        <div className="text-xs text-zinc-400">
+                          5th-Q Completion:{' '}
+                          {w.data?.fifthCompletionAtMs
+                            ? formatIST(w.data.fifthCompletionAtMs)
+                            : '—'}
+                        </div>
                       </div>
-                      <div className="text-xs text-zinc-400">
-                        5th-Q Completion:{' '}
-                        {w.data?.fifthCompletionAtMs
-                          ? formatIST(w.data.fifthCompletionAtMs)
-                          : '—'}
+                    </div>
+
+                    <div
+                      className={`shrink-0 rounded-xl border px-3 py-2 text-right ${w.pointsTone}`}
+                    >
+                      <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">
+                        Overall DEXUS Points
+                      </div>
+                      <div className="font-mono text-lg font-black leading-tight">
+                        +{w.points} pts
                       </div>
                     </div>
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Official Event Competition Points Table */}
+            <div className="rounded-xl border border-white/[0.08] overflow-hidden bg-[#050608]">
+              <div className="px-4 py-2.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-[#090C10]">
+                <span className="text-xs font-bold text-[#F8F9FA]">
+                  Overall DEXUS Points Allocation ({PYTHON_CLASH_EVENT_ID})
+                </span>
+                <span className="text-[11px] text-zinc-400">
+                  Separate from Python Clash judging score (/100)
+                </span>
+              </div>
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <th className="py-2.5 px-4">Team</th>
+                    <th className="py-2.5 px-4">Prize</th>
+                    <th className="py-2.5 px-4 text-right">
+                      Overall DEXUS Points
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {[
+                    {
+                      team: finalWinners.firstPlace,
+                      prize: 'First Prize',
+                      points:
+                        resolveTeamDexusPoints({
+                          eventResults: dexusEventResults,
+                          finalWinners,
+                          teamId: finalWinners.firstPlace?.teamId,
+                        })?.points ?? 20,
+                    },
+                    {
+                      team: finalWinners.secondPlace,
+                      prize: 'Second Prize',
+                      points:
+                        resolveTeamDexusPoints({
+                          eventResults: dexusEventResults,
+                          finalWinners,
+                          teamId: finalWinners.secondPlace?.teamId,
+                        })?.points ?? 10,
+                    },
+                  ].map((item) => (
+                    <tr key={item.prize}>
+                      <td className="py-2.5 px-4 font-bold text-[#F8F9FA]">
+                        {item.team?.teamName || '—'}
+                      </td>
+                      <td className="py-2.5 px-4 text-zinc-300">
+                        {item.prize}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono font-black text-emerald-300">
+                        {item.points}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
             <div className="rounded-xl bg-[#050608] border border-white/[0.06] px-4 py-2.5 text-xs text-zinc-400 flex flex-wrap items-center justify-between gap-2">
@@ -470,6 +795,7 @@ export default function AdminJudgeResults({
                 <th className="py-3 px-3 text-right">Space (/10)</th>
                 <th className="py-3 px-3 text-right">Expl. (/20)</th>
                 <th className="py-3 px-3 text-right">Total (/100)</th>
+                <th className="py-3 px-3 text-right">Overall DEXUS Pts</th>
                 <th className="py-3 px-3">Completion Time</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-3 text-right">Details</th>
@@ -510,6 +836,15 @@ export default function AdminJudgeResults({
                   </td>
                   <td className="py-3 px-3 text-right font-mono font-black text-orange-300">
                     {r.totalScore !== null ? r.totalScore : '—'}
+                  </td>
+                  <td className="py-3 px-3 text-right font-mono">
+                    {r.dexusAward ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                        +{r.dexusAward.points}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-600">—</span>
+                    )}
                   </td>
                   <td className="py-3 px-3 font-mono text-zinc-400 whitespace-nowrap">
                     {r.allFiveCompleted && r.fifthCompletionAtMs
@@ -575,8 +910,15 @@ export default function AdminJudgeResults({
                     </div>
                   </div>
                 </div>
-                <div className="font-mono font-black text-base text-orange-300 shrink-0">
-                  {r.totalScore !== null ? `${r.totalScore}/100` : '—'}
+                <div className="text-right shrink-0">
+                  <div className="font-mono font-black text-base text-orange-300">
+                    {r.totalScore !== null ? `${r.totalScore}/100` : '—'}
+                  </div>
+                  {r.dexusAward && (
+                    <div className="text-[10px] font-mono font-bold text-emerald-300">
+                      Overall DEXUS: +{r.dexusAward.points} pts
+                    </div>
+                  )}
                 </div>
               </div>
 

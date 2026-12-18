@@ -20,14 +20,14 @@ export default function JudgeThankYouPage({ finalWinners }) {
 
   const podium = [
     {
-      label: 'First Place Winner',
+      label: 'First Prize · 1st Place',
       data: finalWinners?.firstPlace,
       cardClass:
         'border-amber-400/40 bg-gradient-to-b from-amber-500/12 to-[#0B0E14]',
       badgeClass: 'text-amber-300 bg-amber-400/15 border-amber-400/30',
     },
     {
-      label: 'Second Place Winner',
+      label: 'Second Prize · 2nd Place',
       data: finalWinners?.secondPlace,
       cardClass:
         'border-zinc-400/30 bg-gradient-to-b from-zinc-400/10 to-[#0B0E14]',

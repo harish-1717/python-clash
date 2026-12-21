@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle2,
@@ -8,7 +8,7 @@ import {
   FlaskConical,
 } from 'lucide-react';
 
-export default function TestResultsPanel({
+const TestResultsPanel = memo(function TestResultsPanel({
   question,
   activeTab,
   onSelectTab,
@@ -80,15 +80,17 @@ export default function TestResultsPanel({
               {passedSampleCount}/{totalSampleCount} passed
             </span>
           )}
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title="Collapse test cases panel"
-            aria-label="Collapse test cases panel"
-            className="hidden lg:inline-flex p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-          >
-            <PanelRightClose className="w-3.5 h-3.5" />
-          </button>
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Collapse test cases panel"
+              aria-label="Collapse test cases panel"
+              className="hidden lg:inline-flex p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <PanelRightClose className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -358,4 +360,6 @@ export default function TestResultsPanel({
       </div>
     </div>
   );
-}
+});
+
+export default TestResultsPanel;

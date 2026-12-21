@@ -33,7 +33,12 @@ import PyodideLoaderOverlay from './PyodideLoaderOverlay';
 import ProtectedPythonEditor, {
   ensureProtectedSignature,
 } from './ProtectedPythonEditor';
+import ConsolePanel from './ConsolePanel';
 import TestResultsPanel from './TestResultsPanel';
+import {
+  buildConsoleStateFromRun,
+  buildConsoleStateFromSubmit,
+} from '../utils/consoleOutput';
 
 const EDITOR_WIDTH_KEY = 'dexus:python-clash:editor-width';
 
@@ -142,6 +147,7 @@ export default function Workspace({
   const activeDragRef = useRef(null);
 
   const [runOutputsByQ, setRunOutputsByQ] = useState({});
+  const [consoleOutputsByQ, setConsoleOutputsByQ] = useState({});
   const [submissionResultsByQ, setSubmissionResultsByQ] = useState({});
   const [activeBottomTab, setActiveBottomTab] = useState('cases');
   const [isExecuting, setIsExecuting] = useState(false);
@@ -562,6 +568,18 @@ export default function Workspace({
     [isLocked, team.teamId, user.uid]
   );
 
+  const handleClearConsole = useCallback(() => {
+    const qId = selectedQuestionRef.current;
+    setConsoleOutputsByQ((prev) => ({
+      ...prev,
+      [qId]: null,
+    }));
+  }, []);
+
+  const handleCollapseTestPanel = useCallback(() => {
+    setTestPanelCollapsed(true);
+  }, []);
+
   const handleRun = useCallback(async () => {
     if (isExecuting || isLocked) return;
     const q = getQuestionById(selectedQuestionRef.current);
@@ -572,6 +590,10 @@ export default function Workspace({
     setTestPanelCollapsed(false);
     setActiveBottomTab('run');
     setMobileView('code');
+    setConsoleOutputsByQ((prev) => ({
+      ...prev,
+      [q.questionId]: null,
+    }));
 
     try {
       const res = await pythonRunner.runSampleTests({
@@ -587,6 +609,10 @@ export default function Workspace({
           ...res,
           timestamp: Date.now(),
         },
+      }));
+      setConsoleOutputsByQ((prev) => ({
+        ...prev,
+        [q.questionId]: buildConsoleStateFromRun(res),
       }));
 
       setProgressMap((prev) => {
@@ -622,6 +648,10 @@ export default function Workspace({
     setTestPanelCollapsed(false);
     setActiveBottomTab('submission');
     setMobileView('code');
+    setConsoleOutputsByQ((prev) => ({
+      ...prev,
+      [q.questionId]: null,
+    }));
     setSubmitProgress({
       current: 1,
       total: q.submissionTestCases.length,
@@ -659,6 +689,10 @@ export default function Workspace({
           ...res,
           timestamp: Date.now(),
         },
+      }));
+      setConsoleOutputsByQ((prev) => ({
+        ...prev,
+        [q.questionId]: buildConsoleStateFromSubmit(res),
       }));
 
       const nextAttempts = (prevItem.totalSubmissionAttempts || 0) + 1;
@@ -974,7 +1008,7 @@ export default function Workspace({
             }`}
           >
             <FlaskConical className="w-3.5 h-3.5 text-orange-400" />
-            Test Cases
+            Console &amp; Tests
           </button>
         </div>
       </div>
@@ -1032,14 +1066,14 @@ export default function Workspace({
           </div>
         )}
 
-        {/* RIGHT COLUMN: Collapsible & Scrollable Test Cases Panel */}
+        {/* RIGHT COLUMN: Top 50% Console + Bottom 50% Test Cases */}
         {testPanelCollapsed ? (
           <div className="hidden lg:flex flex-col items-center py-2.5 px-1.5 bg-[#0B0E14] border border-white/[0.08] rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setTestPanelCollapsed(false)}
-              title="Expand test cases panel"
-              aria-label="Expand test cases panel"
+              title="Expand console and test cases panel"
+              aria-label="Expand console and test cases panel"
               className="p-1.5 rounded-lg text-zinc-400 hover:text-orange-300 hover:bg-[#050608] transition-colors cursor-pointer"
             >
               <PanelRightOpen className="w-4 h-4" />
@@ -1048,7 +1082,7 @@ export default function Workspace({
               style={{ writingMode: 'vertical-rl' }}
               className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-zinc-400 rotate-180 select-none"
             >
-              Test Cases
+              Console &amp; Tests
             </span>
           </div>
         ) : (
@@ -1057,19 +1091,37 @@ export default function Workspace({
               mobileView === 'tests' ? 'flex' : 'hidden'
             } lg:flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden`}
           >
-            <TestResultsPanel
-              question={currentQuestion}
-              activeTab={activeBottomTab}
-              onSelectTab={setActiveBottomTab}
-              runOutput={runOutputsByQ[currentQuestion.questionId]}
-              submissionResult={
-                submissionResultsByQ[currentQuestion.questionId]
-              }
-              isExecuting={isExecuting}
-              executionMode={executionMode}
-              submitProgress={submitProgress}
-              onToggleCollapse={() => setTestPanelCollapsed(true)}
-            />
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <ConsolePanel
+                consoleState={consoleOutputsByQ[currentQuestion.questionId]}
+                isExecuting={isExecuting}
+                executionMode={executionMode}
+                onClear={handleClearConsole}
+                onToggleCollapse={handleCollapseTestPanel}
+              />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="h-2 shrink-0 flex items-center justify-center"
+            >
+              <div className="w-12 h-0.5 rounded-full bg-white/10" />
+            </div>
+
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <TestResultsPanel
+                question={currentQuestion}
+                activeTab={activeBottomTab}
+                onSelectTab={setActiveBottomTab}
+                runOutput={runOutputsByQ[currentQuestion.questionId]}
+                submissionResult={
+                  submissionResultsByQ[currentQuestion.questionId]
+                }
+                isExecuting={isExecuting}
+                executionMode={executionMode}
+                submitProgress={submitProgress}
+              />
+            </div>
           </section>
         )}
       </main>

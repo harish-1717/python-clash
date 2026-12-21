@@ -136,6 +136,7 @@ class PythonRunnerManager {
           expectedDisplay: JSON.stringify(expected),
           actualDisplay: 'Time Limit Exceeded',
           stdout: '',
+          stderr: '',
           executionTimeMs: EXECUTION_TIMEOUT_MS,
         });
       }, EXECUTION_TIMEOUT_MS);
@@ -150,6 +151,7 @@ class PythonRunnerManager {
             expectedDisplay: JSON.stringify(expected),
             actualDisplay: 'Runtime Error',
             stdout: '',
+            stderr: '',
             executionTimeMs: 0,
           }),
         timer,

@@ -49,6 +49,16 @@ def _safe_repr(val):
     except Exception:
         return repr(val)
 
+MAX_STREAM_CHARS = 25000
+
+def _truncate_stream(text):
+    if not text:
+        return ""
+    if len(text) <= MAX_STREAM_CHARS:
+        return text
+    omitted = len(text) - MAX_STREAM_CHARS
+    return f"{text[:MAX_STREAM_CHARS]}\\n... [output truncated: {omitted} characters omitted]"
+
 def _compare_result(actual, expected, comparison_mode="exact"):
     if comparison_mode == "unordered_pair":
         if not isinstance(actual, (list, tuple)) or len(actual) != 2:
@@ -74,6 +84,7 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
             "expectedDisplay": _safe_repr(expected),
             "actualDisplay": "Syntax Error",
             "stdout": "",
+            "stderr": "",
             "executionTimeMs": 0
         })
 
@@ -83,8 +94,11 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
     namespace["__builtins__"]["input"] = _blocked_input
 
     stdout_buf = io.StringIO()
+    stderr_buf = io.StringIO()
     old_stdout = sys.stdout
+    old_stderr = sys.stderr
     sys.stdout = stdout_buf
+    sys.stderr = stderr_buf
 
     try:
         exec(compile(code_str, "<solution>", "exec"), namespace)
@@ -96,7 +110,8 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
                 "error": f"Required function '{fn_name}' is not defined. Keep the protected function signature intact.",
                 "expectedDisplay": _safe_repr(expected),
                 "actualDisplay": "Function Missing",
-                "stdout": stdout_buf.getvalue(),
+                "stdout": _truncate_stream(stdout_buf.getvalue()),
+                "stderr": _truncate_stream(stderr_buf.getvalue()),
                 "executionTimeMs": 0
             })
 
@@ -111,7 +126,8 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
                 "error": "Function returned None. Did you forget a return statement?",
                 "expectedDisplay": _safe_repr(expected),
                 "actualDisplay": "None (missing return value)",
-                "stdout": stdout_buf.getvalue(),
+                "stdout": _truncate_stream(stdout_buf.getvalue()),
+                "stderr": _truncate_stream(stderr_buf.getvalue()),
                 "executionTimeMs": elapsed_ms
             })
 
@@ -122,7 +138,8 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
             "error": None if passed else "Output does not match expected result.",
             "expectedDisplay": _safe_repr(expected),
             "actualDisplay": _safe_repr(actual),
-            "stdout": stdout_buf.getvalue(),
+            "stdout": _truncate_stream(stdout_buf.getvalue()),
+            "stderr": _truncate_stream(stderr_buf.getvalue()),
             "executionTimeMs": elapsed_ms
         })
     except Exception as exc:
@@ -135,11 +152,13 @@ def _execute_user_testcase(code_str, fn_name, args_json, expected_json, comparis
             "error": err_msg,
             "expectedDisplay": _safe_repr(expected),
             "actualDisplay": f"{type(exc).__name__}",
-            "stdout": stdout_buf.getvalue(),
+            "stdout": _truncate_stream(stdout_buf.getvalue()),
+            "stderr": _truncate_stream(stderr_buf.getvalue()),
             "executionTimeMs": 0
         })
     finally:
         sys.stdout = old_stdout
+        sys.stderr = old_stderr
 `;
 
 async function ensurePyodideLoaded() {

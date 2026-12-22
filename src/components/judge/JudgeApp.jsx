@@ -55,6 +55,8 @@ export default function JudgeApp() {
 
   const [teams, setTeams] = useState([]);
   const [progressByTeam, setProgressByTeam] = useState({});
+  const progressByTeamRef = useRef(progressByTeam);
+  progressByTeamRef.current = progressByTeam;
   const [teamProgressLoading, setTeamProgressLoading] = useState(false);
   const inFlightTeamLoadsRef = useRef({});
   const [evaluationsByTeam, setEvaluationsByTeam] = useState({});
@@ -164,7 +166,10 @@ export default function JudgeApp() {
   const ensureTeamProgressLoaded = useCallback(
     async (teamId) => {
       if (!teamId || !judgeSession?.user?.uid) return;
-      if (progressByTeam[teamId] || inFlightTeamLoadsRef.current[teamId]) {
+      if (
+        progressByTeamRef.current[teamId] ||
+        inFlightTeamLoadsRef.current[teamId]
+      ) {
         return;
       }
       inFlightTeamLoadsRef.current[teamId] = true;
@@ -185,7 +190,7 @@ export default function JudgeApp() {
         setTeamProgressLoading(false);
       }
     },
-    [judgeSession?.user?.uid, judgeSession?.role, progressByTeam]
+    [judgeSession?.user?.uid, judgeSession?.role]
   );
 
   useEffect(() => {

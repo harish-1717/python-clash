@@ -229,10 +229,11 @@ export default function Workspace({
 
   // Initialize Pyodide lazily once
   useEffect(() => {
+    let loaderHideTimer = null;
     const unsubscribe = pythonRunner.subscribeStage((stage) => {
       setRuntimeStage(stage);
       if (stage === 'ready') {
-        setTimeout(() => setShowLoaderOverlay(false), 350);
+        loaderHideTimer = setTimeout(() => setShowLoaderOverlay(false), 350);
       }
     });
 
@@ -240,6 +241,7 @@ export default function Workspace({
 
     return () => {
       unsubscribe();
+      if (loaderHideTimer) clearTimeout(loaderHideTimer);
       Object.values(firestoreSyncTimersRef.current).forEach((t) =>
         clearTimeout(t)
       );

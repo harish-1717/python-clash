@@ -209,6 +209,7 @@ class PythonRunnerManager {
     const runToken = ++this.activeRunToken;
     const total = question.submissionTestCases.length;
     let passedCount = 0;
+    const visibleCaseOutputs = [];
 
     for (let i = 0; i < total; i += 1) {
       if (onProgress) {
@@ -228,10 +229,20 @@ class PythonRunnerManager {
         return { stale: true };
       }
 
+      const isHidden = i >= 3;
+      if (!isHidden) {
+        visibleCaseOutputs.push({
+          index: i + 1,
+          stdout: caseResult.stdout || '',
+          stderr: caseResult.stderr || '',
+          errorType: caseResult.errorType || null,
+          error: caseResult.error || null,
+        });
+      }
+
       if (!caseResult.passed) {
         const isSyntaxOrRuntime =
           caseResult.errorType && caseResult.errorType !== 'WrongAnswer';
-        const isHidden = i >= 3;
 
         return {
           stale: false,
@@ -240,6 +251,7 @@ class PythonRunnerManager {
           passedTestCases: passedCount,
           totalTestCases: total,
           failedCaseNumber: i + 1,
+          visibleCaseOutputs,
           failureDetail: {
             index: i + 1,
             isHidden,
@@ -259,6 +271,7 @@ class PythonRunnerManager {
       passedTestCases: total,
       totalTestCases: total,
       failedCaseNumber: null,
+      visibleCaseOutputs,
       failureDetail: null,
     };
   }

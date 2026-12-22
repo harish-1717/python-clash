@@ -142,3 +142,51 @@ test('buildConsoleStateFromRun truncates excessively large output safely', () =>
   assert.ok(res.entries[0].stdout.length < 51000);
   assert.match(res.entries[0].stdout, /output truncated/);
 });
+
+test('buildConsoleStateFromSubmit displays visible print() output on ACCEPTED submission', () => {
+  const acceptedSubmit = buildConsoleStateFromSubmit({
+    accepted: true,
+    status: 'ACCEPTED',
+    passedTestCases: 25,
+    totalTestCases: 25,
+    visibleCaseOutputs: [
+      { index: 1, stdout: 'Hello\n[10, 5]\n', stderr: '', errorType: null, error: null },
+      { index: 2, stdout: 'Hello\n[7, 7]\n', stderr: '', errorType: null, error: null },
+      { index: 3, stdout: 'Hello\n[-10, -5]\n', stderr: '', errorType: null, error: null },
+    ],
+    failureDetail: null,
+  });
+
+  assert.equal(acceptedSubmit.status, 'success');
+  assert.equal(acceptedSubmit.mode, 'submit');
+  assert.equal(acceptedSubmit.hasOutput, true);
+  assert.equal(acceptedSubmit.entries.length, 3);
+  assert.match(acceptedSubmit.plainText, /\[Case 1\]\nHello\n\[10, 5\]/);
+  assert.match(acceptedSubmit.plainText, /\[Case 3\]\nHello\n\[-10, -5\]/);
+});
+
+test('buildConsoleStateFromSubmit shows visible stdout and safe hidden error without leaking hidden stdout', () => {
+  const submitFail = buildConsoleStateFromSubmit({
+    accepted: false,
+    status: 'RUNTIME ERROR',
+    visibleCaseOutputs: [
+      { index: 1, stdout: 'visible output\n', stderr: '', errorType: null, error: null },
+    ],
+    failureDetail: {
+      index: 6,
+      isHidden: true,
+      stdout: 'SECRET_HIDDEN_CASE_DATA',
+      stderr: 'secret hidden stderr',
+      errorType: 'ZeroDivisionError',
+      error: 'ZeroDivisionError: division by zero',
+    },
+  });
+
+  assert.equal(submitFail.status, 'error');
+  assert.equal(submitFail.hasOutput, true);
+  assert.equal(submitFail.entries.length, 2);
+  assert.equal(submitFail.entries[0].stdout, 'visible output\n');
+  assert.equal(submitFail.entries[1].stdout, '');
+  assert.equal(submitFail.entries[1].error, 'ZeroDivisionError: division by zero');
+  assert.equal(submitFail.plainText.includes('SECRET_HIDDEN_CASE_DATA'), false);
+});

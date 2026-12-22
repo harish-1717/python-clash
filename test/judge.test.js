@@ -231,7 +231,7 @@ test('reconcileQuestionProgressForJudging preserves submitted code, drafts, and 
     progressDoc: {},
     attemptsForQ: [
       {
-        submittedCode: 'def is_palindrome(num: int) -> bool:\n    return True',
+        submittedCode: 'def max_consecutive_ones(nums: list[int]) -> int:\n    return 1',
         accepted: false,
         passedTestCases: 14,
         totalTestCases: 25,
@@ -243,7 +243,7 @@ test('reconcileQuestionProgressForJudging preserves submitted code, drafts, and 
   assert.equal(r3.submissionStatusKey, 'submitted_failed');
   assert.equal(r3.passedTestCases, 14);
   assert.equal(r3.totalTestCases, 25);
-  assert.match(r3.code, /return True/);
+  assert.match(r3.code, /return 1/);
 
   // 4. Not attempted when timer expired
   const r4 = reconcileQuestionProgressForJudging({

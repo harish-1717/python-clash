@@ -6,9 +6,9 @@ import { QUESTIONS } from '../src/data/questions.js';
 const EXPECTED_SIGNATURES = {
   q1: 'def second_largest(nums: list[int]) -> int:',
   q2: 'def move_zeroes(nums: list[int]) -> list[int]:',
-  q3: 'def is_palindrome(num: int) -> bool:',
-  q4: 'def sum_n(n: int) -> int:',
-  q5: 'def two_sum(nums: list[int], target: int) -> list[int]:',
+  q3: 'def max_consecutive_ones(nums: list[int]) -> int:',
+  q4: 'def rotate_array(nums: list[int], k: int) -> list[int]:',
+  q5: 'def sort_012(nums: list[int]) -> list[int]:',
 };
 
 const REFERENCE_SOLUTIONS = {
@@ -23,25 +23,43 @@ def move_zeroes(nums: list[int]) -> list[int]:
     return non_zero + [0] * (len(nums) - len(non_zero))
 `,
   q3: `
-def is_palindrome(num: int) -> bool:
-    if num < 0:
-        return False
-    s = str(num)
-    return s == s[::-1]
+def max_consecutive_ones(nums: list[int]) -> int:
+    best = 0
+    cur = 0
+    for x in nums:
+        if x == 1:
+            cur += 1
+            if cur > best:
+                best = cur
+        else:
+            cur = 0
+    return best
 `,
   q4: `
-def sum_n(n: int) -> int:
-    return n * (n + 1) // 2
+def rotate_array(nums: list[int], k: int) -> list[int]:
+    n = len(nums)
+    if n == 0:
+        return []
+    k %= n
+    if k == 0:
+        return list(nums)
+    return nums[-k:] + nums[:-k]
 `,
   q5: `
-def two_sum(nums: list[int], target: int) -> list[int]:
-    seen = {}
-    for i, val in enumerate(nums):
-        need = target - val
-        if need in seen:
-            return [seen[need], i]
-        seen[val] = i
-    raise ValueError("No valid pair found")
+def sort_012(nums: list[int]) -> list[int]:
+    arr = list(nums)
+    low, mid, high = 0, 0, len(arr) - 1
+    while mid <= high:
+        if arr[mid] == 0:
+            arr[low], arr[mid] = arr[mid], arr[low]
+            low += 1
+            mid += 1
+        elif arr[mid] == 1:
+            mid += 1
+        else:
+            arr[mid], arr[high] = arr[high], arr[mid]
+            high -= 1
+    return arr
 `,
 };
 
@@ -69,7 +87,7 @@ test('exactly five questions exist with exact typed signatures, 3 visible and 25
   assert.equal(totalCases, 125);
 });
 
-test('all 125 test cases pass Python reference solutions and Two Sum cases have unique valid pairs', (t) => {
+test('all 125 test cases pass Python reference solutions', (t) => {
   let pythonBin = 'python';
   try {
     execFileSync(pythonBin, ['--version'], { stdio: 'ignore' });
@@ -92,18 +110,8 @@ cases = json.loads(${JSON.stringify(JSON.stringify(q.submissionTestCases))})
 for idx, tc in enumerate(cases):
     actual = ${q.functionName}(*tc["args"])
     expected = tc["expected"]
-    if "${q.comparisonMode}" == "unordered_pair":
-        nums, target = tc["args"]
-        pairs = []
-        for i in range(len(nums)):
-            for j in range(i + 1, len(nums)):
-                if nums[i] + nums[j] == target:
-                    pairs.append([i, j])
-        assert len(pairs) == 1, f"Two Sum case {idx + 1} has {len(pairs)} pairs instead of 1"
-        assert sorted(actual) == sorted(expected), f"Two Sum case {idx + 1}: {actual} != {expected}"
-    else:
-        assert type(actual) is type(expected), f"Type mismatch on ${q.questionId} case {idx + 1}: {type(actual)} vs {type(expected)}"
-        assert actual == expected, f"${q.questionId} case {idx + 1} failed: expected {expected!r}, got {actual!r}"
+    assert type(actual) is type(expected), f"Type mismatch on ${q.questionId} case {idx + 1}: {type(actual)} vs {type(expected)}"
+    assert actual == expected, f"${q.questionId} case {idx + 1} failed: expected {expected!r}, got {actual!r}"
 `;
     execFileSync(pythonBin, ['-c', script], { stdio: 'pipe' });
   }

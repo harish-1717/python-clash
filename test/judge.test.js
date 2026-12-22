@@ -98,7 +98,7 @@ test('calculateTeamEvaluationTotals computes exact 100-mark breakdown', () => {
   }
   const evaluation = {
     questionEvaluations,
-    explanation: { approach: '10', complexity: '5', edgeCases: '5' },
+    explanation: { overall: '20' },
   };
 
   assert.equal(validateTeamEvaluationForFinal(evaluation).valid, true);
@@ -108,6 +108,47 @@ test('calculateTeamEvaluationTotals computes exact 100-mark breakdown', () => {
   assert.equal(totals.spaceComplexityTotal, 10);
   assert.equal(totals.explanationTotal, 20);
   assert.equal(totals.finalScore, 100);
+
+  // Decimal and boundary validation for single Overall Participant Explanation (0-20)
+  assert.equal(
+    validateTeamEvaluationForFinal({
+      questionEvaluations,
+      explanation: { overall: '17.5' },
+    }).valid,
+    true
+  );
+  assert.equal(
+    validateTeamEvaluationForFinal({
+      questionEvaluations,
+      explanation: { overall: '21' },
+    }).valid,
+    false
+  );
+  assert.equal(
+    validateTeamEvaluationForFinal({
+      questionEvaluations,
+      explanation: { overall: '-1' },
+    }).valid,
+    false
+  );
+  assert.equal(
+    validateTeamEvaluationForFinal({
+      questionEvaluations,
+      explanation: { overall: '' },
+    }).valid,
+    false
+  );
+
+  // Backward compatibility for legacy 3-part historical records
+  const legacyTotals = calculateTeamEvaluationTotals(
+    {
+      questionEvaluations,
+      explanation: { approach: '10', complexity: '5', edgeCases: '4' },
+    },
+    progressByQ
+  );
+  assert.equal(legacyTotals.explanationTotal, 19);
+  assert.equal(legacyTotals.finalScore, 99);
 });
 
 test('computeFifthQuestionCompletionMs uses max accepted timestamp of all 5 questions', () => {

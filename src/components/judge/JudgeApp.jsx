@@ -353,9 +353,9 @@ export default function JudgeApp() {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-[#050608] text-[#F8F9FA] flex items-center justify-center">
-        <div className="flex items-center gap-3 text-sm font-bold text-zinc-300">
-          <Loader2 className="w-5 h-5 animate-spin text-orange-400" />
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
+          <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
           <span>Verifying Judge Session...</span>
         </div>
       </div>
@@ -394,18 +394,18 @@ export default function JudgeApp() {
   );
 
   return (
-    <div className="min-h-screen bg-[#050608] text-[#F8F9FA] flex flex-col">
-      {/* Dark Theme Judge Top Header */}
-      <header className="sticky top-0 z-30 bg-[#050608]/95 backdrop-blur-md border-b border-white/[0.08]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Light Theme Judge Top Header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandLogos variant="dark" size="sm" />
-            <div className="hidden sm:block h-5 w-px bg-white/10" />
+            <BrandLogos variant="light" size="sm" />
+            <div className="hidden sm:block h-5 w-px bg-slate-200" />
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-extrabold text-[#F8F9FA] truncate">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                 Judge Panel
               </div>
-              <div className="text-[11px] text-zinc-400 truncate">
+              <div className="text-[11px] text-slate-500 truncate">
                 {judgeDisplayName}
               </div>
             </div>
@@ -415,15 +415,15 @@ export default function JudgeApp() {
             <span
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                 isFinalized
-                  ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
-                  : 'bg-orange-400/15 text-orange-300 border-orange-400/30'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-orange-50 text-orange-700 border-orange-200'
               }`}
             >
               {isFinalized ? 'Winners Confirmed' : 'Judging Open'}
             </span>
 
             {!isFinalized && (
-              <nav className="flex items-center gap-1 bg-[#0B0E14] p-1 rounded-xl border border-white/[0.08]">
+              <nav className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                 {[
                   { path: '/judge', label: 'Teams', icon: LayoutDashboard },
                   {
@@ -446,8 +446,8 @@ export default function JudgeApp() {
                       onClick={() => navigate(item.path)}
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-orange-500 text-[#050608]'
-                          : 'text-zinc-400 hover:text-white'
+                          ? 'bg-orange-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -461,7 +461,7 @@ export default function JudgeApp() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B0E14] border border-white/10 text-xs font-bold text-zinc-300 hover:text-white hover:border-red-400/40 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-red-700 hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Logout</span>
@@ -473,15 +473,15 @@ export default function JudgeApp() {
       {/* Main Content */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5 sm:py-7 space-y-4">
         {dataError && (
-          <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/35 p-3.5 text-xs sm:text-sm text-[#EF6464] flex items-center gap-2">
+          <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{dataError}</span>
           </div>
         )}
 
         {dataLoading ? (
-          <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
-            <Loader2 className="w-6 h-6 animate-spin text-orange-400" />
+          <div className="rounded-2xl bg-white border border-slate-200 p-12 flex flex-col items-center justify-center gap-3 text-slate-600 shadow-xs">
+            <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
             <span className="text-sm font-semibold">
               Loading teams, verified submissions, and scoring sheets...
             </span>
@@ -490,8 +490,8 @@ export default function JudgeApp() {
           <JudgeThankYouPage finalWinners={finalWinners} />
         ) : route === '/judge/score' && selectedTeam ? (
           teamProgressLoading && !progressByTeam[selectedTeam.teamId] ? (
-            <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
-              <Loader2 className="w-6 h-6 animate-spin text-orange-400" />
+            <div className="rounded-2xl bg-white border border-slate-200 p-12 flex flex-col items-center justify-center gap-3 text-slate-600 shadow-xs">
+              <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
               <span className="text-sm font-semibold">
                 Loading {selectedTeam.teamName} submissions...
               </span>

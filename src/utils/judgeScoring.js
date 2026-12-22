@@ -99,21 +99,13 @@ export const SPACE_COMPLEXITY_TIERS = [
   },
 ];
 
+export const EXPLANATION_MAX_MARKS = 20;
+
 export const EXPLANATION_CRITERIA = [
   {
-    key: 'approach',
-    label: 'Explains the approach for all five questions',
-    maxMarks: 10,
-  },
-  {
-    key: 'complexity',
-    label: 'Understands time and space complexity',
-    maxMarks: 5,
-  },
-  {
-    key: 'edgeCases',
-    label: 'Can justify logic and handle edge cases',
-    maxMarks: 5,
+    key: 'overall',
+    label: 'Overall Participant Explanation',
+    maxMarks: EXPLANATION_MAX_MARKS,
   },
 ];
 
@@ -154,9 +146,7 @@ export function createEmptyEvaluationState() {
   return {
     questionEvaluations,
     explanation: {
-      approach: '',
-      complexity: '',
-      edgeCases: '',
+      overall: '',
     },
   };
 }
@@ -368,13 +358,29 @@ export function calculateTeamEvaluationTotals(
     return roundMarks(num);
   };
 
-  const approachMarks = parseExp(exp.approach, 10);
-  const complexityMarks = parseExp(exp.complexity, 5);
-  const edgeCasesMarks = parseExp(exp.edgeCases, 5);
+  const overallMarks = parseExp(exp.overall, EXPLANATION_MAX_MARKS);
 
-  const explanationTotal = roundMarks(
-    (approachMarks ?? 0) + (complexityMarks ?? 0) + (edgeCasesMarks ?? 0)
-  );
+  // Backward compatibility for historical records that used the 3-part breakdown
+  const hasLegacyParts =
+    overallMarks === null &&
+    (exp.approach !== undefined ||
+      exp.complexity !== undefined ||
+      exp.edgeCases !== undefined);
+
+  const approachMarks = hasLegacyParts ? parseExp(exp.approach, 10) : null;
+  const complexityMarks = hasLegacyParts ? parseExp(exp.complexity, 5) : null;
+  const edgeCasesMarks = hasLegacyParts ? parseExp(exp.edgeCases, 5) : null;
+
+  const explanationTotal =
+    overallMarks !== null
+      ? overallMarks
+      : hasLegacyParts
+        ? roundMarks(
+            (approachMarks ?? 0) +
+              (complexityMarks ?? 0) +
+              (edgeCasesMarks ?? 0)
+          )
+        : 0;
 
   testCaseTotal = roundMarks(testCaseTotal);
   timeComplexityTotal = roundMarks(timeComplexityTotal);
@@ -393,9 +399,7 @@ export function calculateTeamEvaluationTotals(
     timeComplexityTotal,
     spaceComplexityTotal,
     explanationBreakdown: {
-      approach: approachMarks,
-      complexity: complexityMarks,
-      edgeCases: edgeCasesMarks,
+      overall: overallMarks !== null ? overallMarks : explanationTotal,
     },
     explanationTotal,
     finalScore,
@@ -427,21 +431,50 @@ export function validateTeamEvaluationForFinal(evaluation) {
     }
   }
 
-  for (const crit of EXPLANATION_CRITERIA) {
-    const raw = String(exp[crit.key] ?? '').trim();
-    if (!raw || !/^\d+(\.\d+)?$/.test(raw)) {
-      return {
-        valid: false,
-        error: `Enter valid marks (0–${crit.maxMarks}) for "${crit.label}".`,
-      };
+  const rawOverall = String(exp.overall ?? '').trim();
+  const hasLegacyParts =
+    !rawOverall &&
+    (exp.approach !== undefined ||
+      exp.complexity !== undefined ||
+      exp.edgeCases !== undefined);
+
+  if (hasLegacyParts) {
+    const legacyChecks = [
+      { key: 'approach', maxMarks: 10, label: 'Approach' },
+      { key: 'complexity', maxMarks: 5, label: 'Complexity' },
+      { key: 'edgeCases', maxMarks: 5, label: 'Edge Cases' },
+    ];
+    for (const crit of legacyChecks) {
+      const raw = String(exp[crit.key] ?? '').trim();
+      if (!raw || !/^\d+(\.\d+)?$/.test(raw)) {
+        return {
+          valid: false,
+          error: `Enter valid marks (0–${crit.maxMarks}) for "${crit.label}".`,
+        };
+      }
+      const num = Number(raw);
+      if (!Number.isFinite(num) || num < 0 || num > crit.maxMarks) {
+        return {
+          valid: false,
+          error: `Marks for "${crit.label}" must be between 0 and ${crit.maxMarks}.`,
+        };
+      }
     }
-    const num = Number(raw);
-    if (!Number.isFinite(num) || num < 0 || num > crit.maxMarks) {
-      return {
-        valid: false,
-        error: `Marks for "${crit.label}" must be between 0 and ${crit.maxMarks}.`,
-      };
-    }
+    return { valid: true, error: '' };
+  }
+
+  if (!rawOverall || !/^-?\d+(\.\d+)?$/.test(rawOverall)) {
+    return {
+      valid: false,
+      error: `Enter valid marks (0–${EXPLANATION_MAX_MARKS}) for "Overall Participant Explanation".`,
+    };
+  }
+  const num = Number(rawOverall);
+  if (!Number.isFinite(num) || num < 0 || num > EXPLANATION_MAX_MARKS) {
+    return {
+      valid: false,
+      error: `Marks for "Overall Participant Explanation" must be between 0 and ${EXPLANATION_MAX_MARKS}.`,
+    };
   }
 
   return { valid: true, error: '' };

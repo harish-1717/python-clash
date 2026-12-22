@@ -1104,35 +1104,40 @@ export default function AdminJudgeResults({
                 })}
               </div>
 
-              {/* Overall Explanation */}
+              {/* Overall Participant Explanation */}
               <div className="rounded-xl bg-[#050608] border border-white/[0.08] p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Overall Explanation (20 Marks)
+                    Overall Participant Explanation (20 Marks)
                   </h4>
                   <span className="font-mono font-bold text-orange-300">
                     {selectedDetailRow.explanationTotal} / 20
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[11px]">
-                  <div>
-                    Approach:{' '}
-                    {selectedDetailRow.evaluation?.explanation?.approach ?? '—'}
-                    /10
-                  </div>
-                  <div>
-                    Complexity:{' '}
-                    {selectedDetailRow.evaluation?.explanation?.complexity ??
-                      '—'}
-                    /5
-                  </div>
-                  <div>
-                    Edge Cases:{' '}
-                    {selectedDetailRow.evaluation?.explanation?.edgeCases ??
-                      '—'}
-                    /5
-                  </div>
-                </div>
+                {selectedDetailRow.evaluation?.explanation?.overall === undefined &&
+                  (selectedDetailRow.evaluation?.explanation?.approach !== undefined ||
+                    selectedDetailRow.evaluation?.explanation?.complexity !== undefined ||
+                    selectedDetailRow.evaluation?.explanation?.edgeCases !== undefined) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[11px] text-zinc-400">
+                      <div>
+                        Approach:{' '}
+                        {selectedDetailRow.evaluation?.explanation?.approach ?? '—'}
+                        /10
+                      </div>
+                      <div>
+                        Complexity:{' '}
+                        {selectedDetailRow.evaluation?.explanation?.complexity ??
+                          '—'}
+                        /5
+                      </div>
+                      <div>
+                        Edge Cases:{' '}
+                        {selectedDetailRow.evaluation?.explanation?.edgeCases ??
+                          '—'}
+                        /5
+                      </div>
+                    </div>
+                  )}
                 {selectedDetailRow.evaluation?.explanation?.overallFeedback && (
                   <p className="text-zinc-300 pt-1">
                     <strong>Feedback:</strong>{' '}

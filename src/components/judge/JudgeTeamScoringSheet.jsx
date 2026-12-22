@@ -18,7 +18,7 @@ import {
 import LotEmblem from '../emblems/LotEmblem';
 import { resolveTeamLot } from '../../data/lotIdentities';
 import {
-  EXPLANATION_CRITERIA,
+  EXPLANATION_MAX_MARKS,
   QUESTION_COMPLEXITY_RUBRIC,
   SPACE_COMPLEXITY_TIERS,
   TIME_COMPLEXITY_TIERS,
@@ -43,36 +43,40 @@ function hydrateEvaluation(existing) {
   }
 
   const prevExp = existing.explanation || {};
+  let overallStr = '';
+  if (prevExp.overall !== undefined && prevExp.overall !== null && String(prevExp.overall).trim() !== '') {
+    overallStr = String(prevExp.overall);
+  } else if (
+    prevExp.approach !== undefined ||
+    prevExp.complexity !== undefined ||
+    prevExp.edgeCases !== undefined
+  ) {
+    const sum =
+      (Number(prevExp.approach) || 0) +
+      (Number(prevExp.complexity) || 0) +
+      (Number(prevExp.edgeCases) || 0);
+    overallStr = String(Math.min(EXPLANATION_MAX_MARKS, Math.max(0, Math.round(sum * 100) / 100)));
+  }
+
   return {
     questionEvaluations: qEvals,
     explanation: {
-      approach:
-        prevExp.approach !== undefined && prevExp.approach !== null
-          ? String(prevExp.approach)
-          : '',
-      complexity:
-        prevExp.complexity !== undefined && prevExp.complexity !== null
-          ? String(prevExp.complexity)
-          : '',
-      edgeCases:
-        prevExp.edgeCases !== undefined && prevExp.edgeCases !== null
-          ? String(prevExp.edgeCases)
-          : '',
+      overall: overallStr,
     },
   };
 }
 
 function getSubmissionStatusPill(statusKey) {
   if (statusKey === 'submitted_accepted') {
-    return 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30';
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
   }
   if (statusKey === 'submitted_failed') {
-    return 'bg-orange-400/15 text-orange-300 border-orange-400/30';
+    return 'bg-orange-50 text-orange-700 border-orange-200';
   }
   if (statusKey === 'draft_not_submitted') {
-    return 'bg-amber-400/15 text-amber-300 border-amber-400/30';
+    return 'bg-amber-50 text-amber-700 border-amber-200';
   }
-  return 'bg-white/[0.05] text-zinc-400 border-white/10';
+  return 'bg-slate-100 text-slate-600 border-slate-200';
 }
 
 export default function JudgeTeamScoringSheet({
@@ -240,12 +244,12 @@ export default function JudgeTeamScoringSheet({
   return (
     <div className="space-y-4">
       {/* Top Team Header */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="shrink-0 p-2 rounded-xl bg-[#050608] border border-white/10 text-zinc-300 hover:text-white hover:border-orange-400/50 transition-colors cursor-pointer"
+            className="shrink-0 p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-orange-400 transition-colors cursor-pointer"
             title="Back to teams"
             aria-label="Back to teams"
           >
@@ -260,16 +264,16 @@ export default function JudgeTeamScoringSheet({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-extrabold text-[#F8F9FA] truncate">
+              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 truncate">
                 {team.teamName}
               </h1>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                   scoringStatus === 'completed'
-                    ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : scoringStatus === 'in_progress'
-                      ? 'bg-orange-400/15 text-orange-300 border-orange-400/30'
-                      : 'bg-white/[0.05] text-zinc-400 border-white/10'
+                      ? 'bg-orange-50 text-orange-700 border-orange-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >
                 {scoringStatus === 'completed'
@@ -279,13 +283,13 @@ export default function JudgeTeamScoringSheet({
                     : 'Not Started'}
               </span>
               {progressData?.timeExpired && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                   <Clock className="w-3 h-3" />
                   Time Expired
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-400 truncate mt-0.5">
+            <p className="text-xs text-slate-500 truncate mt-0.5">
               {team.college || 'College not specified'} ·{' '}
               {progressData?.acceptedCount ?? 0}/5 questions accepted
             </p>
@@ -298,7 +302,7 @@ export default function JudgeTeamScoringSheet({
               aria-label="Switch team"
               value={team.teamId}
               onChange={(e) => onSwitchTeam(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-[#050608] border border-white/10 text-xs font-semibold text-[#F8F9FA] focus:outline-none focus:border-orange-400/60 cursor-pointer max-w-[180px]"
+              className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-orange-500 cursor-pointer max-w-[180px]"
             >
               {teams.map((t) => (
                 <option key={t.teamId} value={t.teamId}>
@@ -308,12 +312,12 @@ export default function JudgeTeamScoringSheet({
             </select>
           )}
           <div className="text-right">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Final Score
             </div>
-            <div className="text-xl font-black font-mono text-orange-300">
+            <div className="text-xl font-black font-mono text-orange-600">
               {totals.finalScore}{' '}
-              <span className="text-xs text-zinc-500">/ 100</span>
+              <span className="text-xs text-slate-400">/ 100</span>
             </div>
           </div>
         </div>
@@ -321,8 +325,8 @@ export default function JudgeTeamScoringSheet({
 
       {/* Notices */}
       {isReadOnly && (
-        <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-center gap-2.5">
-          <Lock className="w-4 h-4 shrink-0 text-amber-300" />
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-800 flex items-center gap-2.5">
+          <Lock className="w-4 h-4 shrink-0 text-amber-600" />
           <span>
             {lockedByWinners
               ? 'Official winners have been confirmed. All scores are now locked and read-only.'
@@ -332,21 +336,21 @@ export default function JudgeTeamScoringSheet({
       )}
 
       {otherJudgeWarning && !isReadOnly && (
-        <div className="rounded-xl bg-orange-500/10 border border-orange-400/30 px-4 py-3 text-xs sm:text-sm text-orange-200 flex items-center gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-orange-300" />
+        <div className="rounded-xl bg-orange-50 border border-orange-200 px-4 py-3 text-xs sm:text-sm text-orange-800 flex items-center gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-orange-600" />
           <span>{otherJudgeWarning}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/35 px-4 py-3 text-xs sm:text-sm text-[#EF6464] flex items-center gap-2.5">
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-700 flex items-center gap-2.5">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {statusBanner && (
-        <div className="rounded-xl bg-[#35C98B]/10 border border-[#35C98B]/35 px-4 py-3 text-xs sm:text-sm text-[#35C98B] flex items-center gap-2.5">
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-700 flex items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusBanner}</span>
         </div>
@@ -354,22 +358,22 @@ export default function JudgeTeamScoringSheet({
 
       {/* Question Cards Controls */}
       <div className="flex items-center justify-between gap-2 px-1">
-        <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+        <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Five Question Evaluations
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={expandAll}
-            className="text-xs font-semibold text-zinc-400 hover:text-orange-300 cursor-pointer"
+            className="text-xs font-semibold text-slate-600 hover:text-orange-600 cursor-pointer"
           >
             Expand all
           </button>
-          <span className="text-zinc-600">·</span>
+          <span className="text-slate-300">·</span>
           <button
             type="button"
             onClick={collapseAll}
-            className="text-xs font-semibold text-zinc-400 hover:text-orange-300 cursor-pointer"
+            className="text-xs font-semibold text-slate-600 hover:text-orange-600 cursor-pointer"
           >
             Collapse all
           </button>
@@ -389,21 +393,21 @@ export default function JudgeTeamScoringSheet({
           return (
             <div
               key={qId}
-              className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] overflow-hidden"
+              className="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"
             >
               {/* Collapsible Card Header */}
               <button
                 type="button"
                 onClick={() => toggleQuestionCard(qId)}
                 aria-expanded={isOpen}
-                className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-7 h-7 rounded-lg bg-orange-500/15 border border-orange-400/30 text-orange-300 font-mono text-xs font-extrabold flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 font-mono text-xs font-extrabold flex items-center justify-center shrink-0">
                     Q{rubric.number}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#F8F9FA] truncate">
+                    <div className="text-sm font-bold text-slate-900 truncate">
                       {rubric.title}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -414,7 +418,7 @@ export default function JudgeTeamScoringSheet({
                       >
                         {qProg.submissionStatusLabel || 'Not Attempted'}
                       </span>
-                      <span className="text-[11px] font-mono text-zinc-400">
+                      <span className="text-[11px] font-mono text-slate-500">
                         Tests: {qTotal.passedCases ?? 0}/
                         {qTotal.totalCases ?? 25} ({qTotal.testMarks ?? 0}/10)
                       </span>
@@ -424,55 +428,55 @@ export default function JudgeTeamScoringSheet({
 
                 <div className="flex items-center gap-3 shrink-0">
                   {!qEvaluated && (
-                    <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-400/30 text-[10px] font-bold text-amber-300">
+                    <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700">
                       Incomplete
                     </span>
                   )}
-                  <span className="font-mono text-sm font-extrabold text-orange-300">
+                  <span className="font-mono text-sm font-extrabold text-orange-600">
                     {qTotal.questionTotal ?? 0} / 16
                   </span>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-zinc-400" />
+                    <ChevronUp className="w-4 h-4 text-slate-400" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-zinc-400" />
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
                   )}
                 </div>
               </button>
 
               {/* Collapsible Body — Essential Fields Only */}
               {isOpen && (
-                <div className="px-4 pb-4 pt-2 border-t border-white/[0.06] space-y-4">
+                <div className="px-4 pb-4 pt-3 border-t border-slate-200 space-y-4">
                   {/* Verified Test Cases (Read-Only) */}
-                  <div className="rounded-xl bg-[#050608] border border-white/[0.08] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs text-zinc-400">
-                      <Lock className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <Lock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
                       <span>
                         Passed Test Cases:{' '}
-                        <strong className="font-mono text-[#F8F9FA]">
+                        <strong className="font-mono text-slate-900">
                           {qTotal.passedCases ?? 0} / {qTotal.totalCases ?? 25}
                         </strong>
                       </span>
                     </div>
-                    <div className="text-xs font-mono font-extrabold text-[#35C98B]">
+                    <div className="text-xs font-mono font-extrabold text-emerald-700">
                       Test-Case Marks: {qTotal.testMarks ?? 0} / 10
                     </div>
                   </div>
 
                   {/* Participant's Code (Read-Only) */}
-                  <div className="rounded-xl bg-[#050608] border border-white/[0.08] overflow-hidden">
-                    <div className="px-3.5 py-2 border-b border-white/[0.08] flex items-center justify-between bg-[#090C10]">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-zinc-300">
-                        <Code2 className="w-4 h-4 text-orange-400" />
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+                    <div className="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-100/80">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <Code2 className="w-4 h-4 text-orange-600" />
                         <span>Participant Code (Read-Only)</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleCopyCode(qId, qProg.code)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-zinc-300 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer"
                       >
                         {copiedQId === qId ? (
                           <>
-                            <Check className="w-3 h-3 text-[#35C98B]" />
+                            <Check className="w-3 h-3 text-emerald-600" />
                             Copied
                           </>
                         ) : (
@@ -483,7 +487,7 @@ export default function JudgeTeamScoringSheet({
                         )}
                       </button>
                     </div>
-                    <pre className="p-3.5 text-xs font-mono text-zinc-200 overflow-x-auto max-h-60 overflow-y-auto leading-relaxed">
+                    <pre className="p-3.5 text-xs font-mono text-slate-800 overflow-x-auto max-h-60 overflow-y-auto leading-relaxed bg-white">
                       <code>{qProg.code || '# No code written'}</code>
                     </pre>
                   </div>
@@ -491,17 +495,17 @@ export default function JudgeTeamScoringSheet({
                   {/* Time & Space Complexity Selection Only */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                     {/* Time Complexity (4 marks) */}
-                    <div className="rounded-xl bg-[#050608] border border-white/[0.08] p-3.5 space-y-2.5">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-bold text-[#F8F9FA]">
+                          <div className="text-xs font-bold text-slate-900">
                             Time Complexity
                           </div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-[11px] text-slate-500">
                             Optimal: {rubric.optimalTime}
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-orange-300">
+                        <span className="font-mono text-sm font-extrabold text-orange-600">
                           {qTotal.timeEvaluated
                             ? `${qTotal.timeMarks} / 4`
                             : '— / 4'}
@@ -521,15 +525,15 @@ export default function JudgeTeamScoringSheet({
                               }
                               className={`p-2 rounded-lg border text-left transition-all cursor-pointer disabled:opacity-60 ${
                                 selected
-                                  ? 'bg-orange-500/15 border-orange-400 text-[#F8F9FA]'
-                                  : 'bg-[#0B0E14] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                                  ? 'bg-orange-50 border-orange-500 text-slate-900 shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1">
                                 <span className="text-xs font-bold">
                                   {tier.label}
                                 </span>
-                                <span className="font-mono text-xs font-extrabold text-orange-300">
+                                <span className="font-mono text-xs font-extrabold text-orange-600">
                                   {tier.marks}m
                                 </span>
                               </div>
@@ -540,17 +544,17 @@ export default function JudgeTeamScoringSheet({
                     </div>
 
                     {/* Space Complexity (2 marks) */}
-                    <div className="rounded-xl bg-[#050608] border border-white/[0.08] p-3.5 space-y-2.5">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-bold text-[#F8F9FA]">
+                          <div className="text-xs font-bold text-slate-900">
                             Space Complexity
                           </div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-[11px] text-slate-500">
                             Optimal: {rubric.optimalSpace}
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-orange-300">
+                        <span className="font-mono text-sm font-extrabold text-orange-600">
                           {qTotal.spaceEvaluated
                             ? `${qTotal.spaceMarks} / 2`
                             : '— / 2'}
@@ -570,15 +574,15 @@ export default function JudgeTeamScoringSheet({
                               }
                               className={`p-2 rounded-lg border text-left transition-all cursor-pointer disabled:opacity-60 ${
                                 selected
-                                  ? 'bg-orange-500/15 border-orange-400 text-[#F8F9FA]'
-                                  : 'bg-[#0B0E14] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                                  ? 'bg-orange-50 border-orange-500 text-slate-900 shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1">
                                 <span className="text-xs font-bold">
                                   {tier.label}
                                 </span>
-                                <span className="font-mono text-xs font-extrabold text-orange-300">
+                                <span className="font-mono text-xs font-extrabold text-orange-600">
                                   {tier.marks}m
                                 </span>
                               </div>
@@ -595,60 +599,61 @@ export default function JudgeTeamScoringSheet({
         })}
       </div>
 
-      {/* Overall Participant Explanation (20 Marks — 3 Numeric Controls Only) */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4 sm:p-5 space-y-4">
+      {/* Overall Participant Explanation (20 Marks — Single Numeric Input) */}
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#F8F9FA]">
+            <h2 className="text-base font-bold text-slate-900">
               Overall Participant Explanation
             </h2>
-            <p className="text-xs text-zinc-400">
-              Three numerical criteria (20 marks total).
+            <p className="text-xs text-slate-500">
+              Award overall explanation marks directly out of {EXPLANATION_MAX_MARKS}.
             </p>
           </div>
-          <span className="font-mono text-base font-extrabold text-orange-300">
-            {totals.explanationTotal} / 20
+          <span className="font-mono text-base font-extrabold text-orange-600">
+            {totals.explanationTotal} / {EXPLANATION_MAX_MARKS}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {EXPLANATION_CRITERIA.map((crit) => (
-            <div
-              key={crit.key}
-              className="rounded-xl bg-[#050608] border border-white/[0.08] p-3.5 space-y-2"
-            >
-              <label
-                htmlFor={`exp-${crit.key}`}
-                className="block text-xs font-semibold text-zinc-200 leading-snug"
-              >
-                {crit.label}
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id={`exp-${crit.key}`}
-                  type="number"
-                  min={0}
-                  max={crit.maxMarks}
-                  step="0.5"
-                  disabled={isReadOnly}
-                  value={evaluation.explanation[crit.key] ?? ''}
-                  onChange={(e) =>
-                    updateExplanationField(crit.key, e.target.value)
-                  }
-                  placeholder={`0 - ${crit.maxMarks}`}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0B0E14] border border-white/[0.08] text-sm font-mono font-bold text-[#F8F9FA] focus:outline-none focus:border-orange-400/60 disabled:opacity-60"
-                />
-                <span className="text-xs font-mono text-zinc-500 shrink-0">
-                  / {crit.maxMarks}
-                </span>
-              </div>
-            </div>
-          ))}
+        <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 max-w-md">
+          <label
+            htmlFor="exp-overall"
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Overall Participant Explanation (0 – {EXPLANATION_MAX_MARKS} Marks)
+          </label>
+          <div className="flex items-center gap-2.5">
+            <input
+              id="exp-overall"
+              type="number"
+              min={0}
+              max={EXPLANATION_MAX_MARKS}
+              step="0.5"
+              disabled={isReadOnly}
+              value={evaluation.explanation.overall ?? ''}
+              onChange={(e) =>
+                updateExplanationField('overall', e.target.value)
+              }
+              placeholder={`0 - ${EXPLANATION_MAX_MARKS}`}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 disabled:opacity-60 disabled:bg-slate-100"
+            />
+            <span className="text-xs font-mono font-semibold text-slate-500 shrink-0">
+              / {EXPLANATION_MAX_MARKS}
+            </span>
+          </div>
+          {evaluation.explanation.overall !== '' &&
+            (Number(evaluation.explanation.overall) < 0 ||
+              Number(evaluation.explanation.overall) > EXPLANATION_MAX_MARKS ||
+              !Number.isFinite(Number(evaluation.explanation.overall))) && (
+              <p className="text-xs font-medium text-red-600">
+                Enter a valid score between 0 and {EXPLANATION_MAX_MARKS}.
+              </p>
+            )}
         </div>
       </div>
 
       {/* Live Score Summary + Draft / Finalize Actions */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-orange-400/25 p-4 sm:p-5 space-y-4">
+      <div className="rounded-2xl bg-white border border-orange-200 shadow-xs p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {[
             { label: 'Test Cases', val: totals.testCaseTotal, max: 50 },
@@ -666,20 +671,20 @@ export default function JudgeTeamScoringSheet({
               key={box.label}
               className={`rounded-xl border p-3 ${
                 box.highlight
-                  ? 'bg-orange-500/15 border-orange-400/50 col-span-2 sm:col-span-1'
-                  : 'bg-[#050608] border-white/[0.08]'
+                  ? 'bg-orange-50 border-orange-300 col-span-2 sm:col-span-1'
+                  : 'bg-slate-50 border-slate-200'
               }`}
             >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 {box.label}
               </div>
               <div
                 className={`text-lg sm:text-xl font-black font-mono mt-0.5 ${
-                  box.highlight ? 'text-orange-300' : 'text-[#F8F9FA]'
+                  box.highlight ? 'text-orange-700' : 'text-slate-900'
                 }`}
               >
                 {box.val}{' '}
-                <span className="text-xs font-normal text-zinc-500">
+                <span className="text-xs font-normal text-slate-400">
                   / {box.max}
                 </span>
               </div>
@@ -688,19 +693,19 @@ export default function JudgeTeamScoringSheet({
         </div>
 
         {!completeness.valid && !isReadOnly && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2 text-xs text-amber-200 flex items-center gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-800 flex items-center gap-2">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600" />
             <span>Incomplete scoring: {completeness.error}</span>
           </div>
         )}
 
         {!isReadOnly && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-slate-200">
             <button
               type="button"
               disabled={Boolean(savingMode)}
               onClick={handleSaveDraft}
-              className="px-5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs sm:text-sm font-bold text-[#F8F9FA] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {savingMode === 'draft' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -714,7 +719,7 @@ export default function JudgeTeamScoringSheet({
               type="button"
               disabled={Boolean(savingMode)}
               onClick={handleRequestFinalSubmit}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-[#050608] text-xs sm:text-sm font-extrabold hover:brightness-110 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>
@@ -733,20 +738,20 @@ export default function JudgeTeamScoringSheet({
           role="dialog"
           aria-modal="true"
           aria-label="Confirm final score submission"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#0B0E14] border border-white/15 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-extrabold text-[#F8F9FA]">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl">
+            <h3 className="text-lg font-extrabold text-slate-900">
               Confirm Final Score Submission
             </h3>
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               You are submitting a finalized score of{' '}
-              <strong className="text-orange-300 font-mono">
+              <strong className="text-orange-600 font-mono">
                 {totals.finalScore} / 100
               </strong>{' '}
-              for <strong className="text-white">{team.teamName}</strong>.
+              for <strong className="text-slate-900">{team.teamName}</strong>.
             </p>
-            <div className="rounded-xl bg-[#050608] border border-white/[0.08] p-3 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 grid grid-cols-2 gap-2 text-xs text-slate-700">
               <div>Test Cases: {totals.testCaseTotal} / 50</div>
               <div>Time: {totals.timeComplexityTotal} / 20</div>
               <div>Space: {totals.spaceComplexityTotal} / 10</div>
@@ -758,7 +763,7 @@ export default function JudgeTeamScoringSheet({
                 type="button"
                 disabled={savingMode === 'final'}
                 onClick={() => setConfirmFinalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/[0.06] text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -766,7 +771,7 @@ export default function JudgeTeamScoringSheet({
                 type="button"
                 disabled={savingMode === 'final'}
                 onClick={handleConfirmFinalSubmit}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-[#050608] text-xs font-extrabold flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer"
               >
                 {savingMode === 'final' && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

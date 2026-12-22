@@ -52,54 +52,44 @@ export default function JudgeLoginScreen({ onGoogleLogin, externalError }) {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#050608] text-[#F8F9FA] flex flex-col justify-between p-5 sm:p-8">
-      {/* Subtle orange ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[560px] h-[340px] rounded-full opacity-55 blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(249,115,22,0.18) 0%, rgba(251,191,36,0.08) 55%, transparent 78%)',
-        }}
-      />
-
+    <div className="relative min-h-screen w-full overflow-hidden bg-slate-50 text-slate-900 flex flex-col justify-between p-5 sm:p-8">
       <header className="relative z-10 flex items-center justify-center pt-2">
-        <BrandLogos variant="dark" size="md" />
+        <BrandLogos variant="light" size="md" />
       </header>
 
       <main className="relative z-10 flex-1 flex items-center justify-center py-8">
         <motion.div
           initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-7 sm:p-9 shadow-2xl text-center space-y-6"
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-7 sm:p-9 shadow-sm text-center space-y-6"
         >
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-[#050608] flex items-center justify-center shadow-[0_10px_28px_rgba(249,115,22,0.28)]">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-orange-600 text-white flex items-center justify-center shadow-sm">
             <Award className="w-7 h-7" />
           </div>
 
           <div className="space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-orange-400">
+            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-orange-600">
               Python Clash · 100-Mark Rubric
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F8F9FA]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               DEXUS Judge Portal
             </h1>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-slate-600">
               Authorized judging workspace for code evaluation, complexity
               scoring, and official winner selection.
             </p>
           </div>
 
           {displayError && (
-            <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/30 p-4 text-left space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#EF6464]">
+            <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-left space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-700">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>
                   {isAccessRestricted ? 'Access Restricted' : 'Sign-In Issue'}
                 </span>
               </div>
-              <p className="text-xs text-zinc-300 leading-relaxed">
+              <p className="text-xs text-red-700 leading-relaxed">
                 {displayError}
               </p>
             </div>
@@ -109,10 +99,10 @@ export default function JudgeLoginScreen({ onGoogleLogin, externalError }) {
             type="button"
             onClick={handleGoogleClick}
             disabled={loading}
-            className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-white text-zinc-900 font-bold text-sm hover:bg-zinc-100 active:scale-[0.99] transition-all flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-bold text-sm hover:bg-slate-50 hover:border-slate-400 active:scale-[0.99] transition-all flex items-center justify-center gap-3 shadow-xs cursor-pointer disabled:opacity-60"
           >
             {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+              <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
             ) : (
               <GoogleLogo />
             )}
@@ -121,14 +111,14 @@ export default function JudgeLoginScreen({ onGoogleLogin, externalError }) {
             </span>
           </button>
 
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
+          <p className="text-[11px] text-slate-500 leading-relaxed">
             Access is restricted to authorized judges and event administrators.
             Participant accounts cannot enter this portal.
           </p>
         </motion.div>
       </main>
 
-      <footer className="relative z-10 text-center text-[11px] text-zinc-600">
+      <footer className="relative z-10 text-center text-[11px] text-slate-500">
         DEXUS · Python Clash Judging System
       </footer>
     </div>

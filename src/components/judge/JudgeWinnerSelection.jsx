@@ -94,17 +94,17 @@ export default function JudgeWinnerSelection({
         <button
           type="button"
           onClick={onBackToDashboard}
-          className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B0E14] border border-white/10 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+          className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Teams
         </button>
 
-        <div className="text-xs font-mono text-zinc-400">
+        <div className="text-xs font-mono text-slate-600">
           Finalized Scores:{' '}
           <strong
             className={
-              allScoresFinalized ? 'text-[#35C98B]' : 'text-orange-300'
+              allScoresFinalized ? 'text-emerald-700' : 'text-orange-600'
             }
           >
             {finalizedTeams.length} / {rankedRows.length}
@@ -113,19 +113,19 @@ export default function JudgeWinnerSelection({
       </div>
 
       {/* Automatic Ranking Leaderboard */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#090C10]">
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50">
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#F8F9FA]">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
               Automatic Team Ranking
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-500">
               Sorted by: (1) Higher Total Score / 100 → (2) Earlier 5th-Question
               Completion Time → (3) Tie flagged for Judge Decision
             </p>
           </div>
           {anyTieNeedsDecision && (
-            <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-[11px] font-bold text-amber-300">
+            <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
               <AlertTriangle className="w-3.5 h-3.5" />
               Tie Detected — Judge Decision Required
             </span>
@@ -136,7 +136,7 @@ export default function JudgeWinnerSelection({
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-zinc-500 bg-[#050608]">
+              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
                 <th className="py-3 px-4">Rank</th>
                 <th className="py-3 px-4">Team</th>
                 <th className="py-3 px-4">Total Score</th>
@@ -145,23 +145,23 @@ export default function JudgeWinnerSelection({
                 <th className="py-3 px-4">Scoring Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-slate-100">
               {rankedRows.map((row) => (
-                <tr key={row.teamId} className="hover:bg-white/[0.02]">
+                <tr key={row.teamId} className="hover:bg-slate-50/80">
                   <td className="py-3 px-4 font-mono font-extrabold text-sm">
                     {row.rank ? (
                       <span
                         className={
-                          row.rank <= 2 ? 'text-orange-300' : 'text-zinc-300'
+                          row.rank <= 2 ? 'text-orange-600' : 'text-slate-700'
                         }
                       >
                         #{row.rank}
                       </span>
                     ) : (
-                      <span className="text-zinc-600">—</span>
+                      <span className="text-slate-400">—</span>
                     )}
                     {row.tieNeedsJudgeDecision && (
-                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[10px] font-bold">
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
                         TIE
                       </span>
                     )}
@@ -174,33 +174,33 @@ export default function JudgeWinnerSelection({
                         className="shrink-0"
                       />
                       <div>
-                        <div className="font-bold text-[#F8F9FA]">
+                        <div className="font-bold text-slate-900">
                           {row.teamName}
                         </div>
                         {row.college && (
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-[11px] text-slate-500">
                             {row.college}
                           </div>
                         )}
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-mono font-extrabold text-sm text-orange-300">
+                  <td className="py-3 px-4 font-mono font-extrabold text-sm text-orange-600">
                     {row.totalScore !== null ? `${row.totalScore} / 100` : '—'}
                   </td>
-                  <td className="py-3 px-4 font-mono text-zinc-300">
+                  <td className="py-3 px-4 font-mono text-slate-700">
                     {row.allFiveCompleted && row.fifthCompletionAtMs ? (
                       formatIST(row.fifthCompletionAtMs)
                     ) : (
-                      <span className="text-zinc-500">Not all 5 completed</span>
+                      <span className="text-slate-400">Not all 5 completed</span>
                     )}
                   </td>
                   <td className="py-3 px-4">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         row.allFiveCompleted
-                          ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
-                          : 'bg-white/[0.05] text-zinc-400 border-white/10'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
                       }`}
                     >
                       {row.acceptedCount}/5 Accepted
@@ -210,10 +210,10 @@ export default function JudgeWinnerSelection({
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         row.scoringStatus === 'completed'
-                          ? 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : row.scoringStatus === 'in_progress'
-                            ? 'bg-orange-400/15 text-orange-300 border-orange-400/30'
-                            : 'bg-white/[0.05] text-zinc-400 border-white/10'
+                            ? 'bg-orange-50 text-orange-700 border-orange-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200'
                       }`}
                     >
                       {row.scoringStatus === 'completed'
@@ -230,12 +230,12 @@ export default function JudgeWinnerSelection({
         </div>
 
         {/* Mobile Cards */}
-        <div className="md:hidden divide-y divide-white/[0.06]">
+        <div className="md:hidden divide-y divide-slate-100">
           {rankedRows.map((row) => (
             <div key={row.teamId} className="p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono font-extrabold text-sm text-orange-300">
+                  <span className="font-mono font-extrabold text-sm text-orange-600">
                     {row.rank ? `#${row.rank}` : '—'}
                   </span>
                   <LotEmblem
@@ -243,15 +243,15 @@ export default function JudgeWinnerSelection({
                     size={28}
                     className="shrink-0"
                   />
-                  <span className="font-bold text-sm text-[#F8F9FA] truncate">
+                  <span className="font-bold text-sm text-slate-900 truncate">
                     {row.teamName}
                   </span>
                 </div>
-                <span className="font-mono font-extrabold text-sm text-orange-300 shrink-0">
+                <span className="font-mono font-extrabold text-sm text-orange-600 shrink-0">
                   {row.totalScore !== null ? `${row.totalScore}/100` : '—'}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>{row.acceptedCount}/5 Qs accepted</span>
                 <span>
                   {row.allFiveCompleted && row.fifthCompletionAtMs
@@ -265,20 +265,20 @@ export default function JudgeWinnerSelection({
       </div>
 
       {/* First & Second Place Manual Winner Selection */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4 sm:p-6 space-y-5">
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
         <div>
-          <h2 className="text-lg font-extrabold text-[#F8F9FA]">
+          <h2 className="text-lg font-extrabold text-slate-900">
             Select First &amp; Second Place Winners
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             Default suggestions follow the automatic ranking, but judges must
             explicitly review and confirm both positions.
           </p>
         </div>
 
         {!allScoresFinalized && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-400/35 p-3.5 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5">
-            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs sm:text-sm text-amber-800 flex items-start gap-2.5">
+            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
             <span>
               <strong>{incompleteScoringCount}</strong> team(s) still do not
               have a finalized score. Finalize all team scores before publishing
@@ -295,8 +295,8 @@ export default function JudgeWinnerSelection({
               onChange: onChangeFirstPlace,
               selectedTeam: firstTeam,
               otherTeamId: secondPlaceId,
-              accent: 'border-amber-400/45 bg-amber-500/[0.06]',
-              badge: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+              accent: 'border-amber-300 bg-amber-50/50',
+              badge: 'bg-amber-100 text-amber-800 border-amber-300',
             },
             {
               slot: 'SECOND PLACE WINNER',
@@ -304,8 +304,8 @@ export default function JudgeWinnerSelection({
               onChange: onChangeSecondPlace,
               selectedTeam: secondTeam,
               otherTeamId: firstPlaceId,
-              accent: 'border-zinc-400/35 bg-white/[0.03]',
-              badge: 'bg-white/[0.08] text-zinc-200 border-white/15',
+              accent: 'border-slate-300 bg-slate-50/80',
+              badge: 'bg-slate-200/70 text-slate-700 border-slate-300',
             },
           ].map((box) => (
             <div
@@ -324,7 +324,7 @@ export default function JudgeWinnerSelection({
               <select
                 value={box.value || ''}
                 onChange={(e) => box.onChange(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#050608] border border-white/15 text-sm font-semibold text-[#F8F9FA] focus:outline-none focus:border-orange-400/60 cursor-pointer"
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500 cursor-pointer"
               >
                 <option value="">-- Select eligible team --</option>
                 {eligibleTeams.map((t) => (
@@ -339,7 +339,7 @@ export default function JudgeWinnerSelection({
               </select>
 
               {box.selectedTeam && (
-                <div className="rounded-xl bg-[#050608] border border-white/[0.08] p-3 flex items-center justify-between gap-3">
+                <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <LotEmblem
                       lot={resolveTeamLot(box.selectedTeam)}
@@ -347,16 +347,16 @@ export default function JudgeWinnerSelection({
                       className="shrink-0"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#F8F9FA] truncate">
+                      <div className="text-sm font-bold text-slate-900 truncate">
                         {box.selectedTeam.teamName}
                       </div>
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-slate-500">
                         Auto Rank #{box.selectedTeam.rank ?? '—'} ·{' '}
                         {box.selectedTeam.acceptedCount}/5 Qs
                       </div>
                     </div>
                   </div>
-                  <div className="font-mono text-base font-black text-orange-300 shrink-0">
+                  <div className="font-mono text-base font-black text-orange-600 shrink-0">
                     {box.selectedTeam.totalScore} / 100
                   </div>
                 </div>
@@ -367,8 +367,8 @@ export default function JudgeWinnerSelection({
 
         {/* Override Warning */}
         {overrodeAutoRank && (
-          <div className="rounded-xl bg-orange-500/10 border border-orange-400/40 p-3.5 text-xs sm:text-sm text-orange-200 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-orange-300" />
+          <div className="rounded-xl bg-orange-50 border border-orange-200 p-3.5 text-xs sm:text-sm text-orange-800 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-orange-600" />
             <span>
               <strong>Ranking Order Notice:</strong> Your selected winners
               differ from the automatic ranking order (#1{' '}
@@ -379,18 +379,18 @@ export default function JudgeWinnerSelection({
         )}
 
         {!validation.valid && (firstPlaceId || secondPlaceId) && (
-          <div className="rounded-xl bg-[#EF6464]/10 border border-[#EF6464]/30 p-3 text-xs text-[#EF6464] flex items-center gap-2">
+          <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{validation.error}</span>
           </div>
         )}
 
-        <div className="flex justify-end pt-2 border-t border-white/[0.08]">
+        <div className="flex justify-end pt-2 border-t border-slate-200">
           <button
             type="button"
             disabled={!canConfirm}
             onClick={onProceedToConfirm}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-[#050608] text-xs sm:text-sm font-extrabold hover:brightness-110 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Review &amp; Confirm Winners</span>

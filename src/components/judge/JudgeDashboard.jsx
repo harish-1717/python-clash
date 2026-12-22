@@ -17,18 +17,18 @@ function getScoringBadge(status) {
   if (status === 'completed') {
     return {
       label: 'Completed',
-      className: 'bg-[#35C98B]/15 text-[#35C98B] border-[#35C98B]/30',
+      className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     };
   }
   if (status === 'in_progress') {
     return {
       label: 'In Progress',
-      className: 'bg-orange-400/15 text-orange-300 border-orange-400/30',
+      className: 'bg-orange-50 text-orange-700 border-orange-200',
     };
   }
   return {
     label: 'Not Started',
-    className: 'bg-white/[0.05] text-zinc-400 border-white/10',
+    className: 'bg-slate-100 text-slate-600 border-slate-200',
   };
 }
 
@@ -76,17 +76,17 @@ export default function JudgeDashboard({
       className="space-y-5"
     >
       {/* Overview + Progress */}
-      <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-5 sm:p-6 space-y-5">
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-400/15 border border-orange-400/30 text-[10px] font-bold uppercase tracking-widest text-orange-300">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-[10px] font-bold uppercase tracking-widest text-orange-700">
               <Sparkles className="w-3 h-3" />
               100-Mark Evaluation Rubric
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F8F9FA]">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
               Registered Teams &amp; Scoring Status
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-400">
+            <p className="text-xs sm:text-sm text-slate-600">
               Test Cases (50) + Time Complexity (20) + Space Complexity (10) +
               Overall Explanation (20) = 100 Marks
             </p>
@@ -95,7 +95,7 @@ export default function JudgeDashboard({
           <button
             type="button"
             onClick={onGoToRanking}
-            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-[#050608] text-xs sm:text-sm font-extrabold hover:brightness-110 transition-all cursor-pointer"
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer"
           >
             <Trophy className="w-4 h-4" />
             <span>Ranking &amp; Winner Selection</span>
@@ -110,42 +110,42 @@ export default function JudgeDashboard({
               label: 'Total Teams',
               value: stats.total,
               icon: ClipboardCheck,
-              tone: 'text-[#F8F9FA]',
+              tone: 'text-slate-900',
             },
             {
               label: 'Completed',
               value: stats.completed,
               icon: CheckCircle2,
-              tone: 'text-[#35C98B]',
+              tone: 'text-emerald-600',
             },
             {
               label: 'In Progress',
               value: stats.inProgress,
               icon: FileEdit,
-              tone: 'text-orange-300',
+              tone: 'text-orange-600',
             },
             {
               label: 'Not Started',
               value: stats.notStarted,
               icon: Clock,
-              tone: 'text-zinc-400',
+              tone: 'text-slate-500',
             },
           ].map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.label}
-                className="rounded-xl bg-[#050608] border border-white/[0.08] p-3.5 flex items-center justify-between gap-2"
+                className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex items-center justify-between gap-2"
               >
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     {item.label}
                   </div>
                   <div className={`text-2xl font-black font-mono mt-0.5 ${item.tone}`}>
                     {item.value}
                   </div>
                 </div>
-                <Icon className={`w-5 h-5 shrink-0 opacity-80 ${item.tone}`} />
+                <Icon className={`w-5 h-5 shrink-0 opacity-85 ${item.tone}`} />
               </div>
             );
           })}
@@ -153,15 +153,15 @@ export default function JudgeDashboard({
 
         {/* Progress Bar */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Overall Judging Progress</span>
-            <span className="font-mono font-bold text-orange-300">
+            <span className="font-mono font-bold text-orange-700">
               {stats.completed} / {stats.total} completed ({stats.pct}%)
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[#050608] border border-white/[0.06] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500"
+              className="h-full rounded-full bg-orange-600 transition-all duration-500"
               style={{ width: `${stats.pct}%` }}
             />
           </div>
@@ -171,13 +171,13 @@ export default function JudgeDashboard({
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by team name or college..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0E14] border border-white/[0.08] text-sm text-[#F8F9FA] placeholder:text-zinc-500 focus:outline-none focus:border-orange-400/60"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 shadow-2xs"
           />
         </div>
 
@@ -194,8 +194,8 @@ export default function JudgeDashboard({
               onClick={() => setStatusFilter(f.id)}
               className={`shrink-0 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 statusFilter === f.id
-                  ? 'bg-orange-400/15 border-orange-400/50 text-orange-300'
-                  : 'bg-[#0B0E14] border-white/[0.08] text-zinc-400 hover:text-white'
+                  ? 'bg-orange-50 border-orange-300 text-orange-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               {f.label}
@@ -206,14 +206,14 @@ export default function JudgeDashboard({
 
       {/* Team List */}
       {filteredRows.length === 0 ? (
-        <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-zinc-300">
+        <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-2 shadow-xs">
+          <p className="text-sm font-semibold text-slate-700">
             {teamRows.length === 0
               ? 'No teams found in the judge roster yet.'
               : 'No teams match your search or filter.'}
           </p>
           {teamRows.length === 0 && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-slate-500">
               Ask an administrator to open the Admin Portal and sync the
               registered teams to the judge roster.
             </p>
@@ -227,7 +227,7 @@ export default function JudgeDashboard({
             return (
               <div
                 key={row.teamId}
-                className="rounded-xl bg-[#0B0E14] border border-white/[0.08] hover:border-orange-400/35 p-4 flex flex-col justify-between gap-4 transition-colors"
+                className="rounded-xl bg-white border border-slate-200 hover:border-orange-300 p-4 flex flex-col justify-between gap-4 shadow-2xs transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -237,10 +237,10 @@ export default function JudgeDashboard({
                       className="shrink-0"
                     />
                     <div className="min-w-0">
-                      <h2 className="text-base font-bold text-[#F8F9FA] truncate">
+                      <h2 className="text-base font-bold text-slate-900 truncate">
                         {row.teamName}
                       </h2>
-                      <p className="text-xs text-zinc-400 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         {row.college || 'College not specified'}
                       </p>
                     </div>
@@ -253,37 +253,37 @@ export default function JudgeDashboard({
                       {badge.label}
                     </span>
                     {row.timeExpired && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                         Time Expired
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#050608] border border-white/[0.06] px-3 py-2 text-xs">
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
                       Solved
                     </div>
-                    <div className="font-mono font-bold text-zinc-200 mt-0.5">
+                    <div className="font-mono font-bold text-slate-800 mt-0.5">
                       {row.acceptedCount}/5 Qs
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
                       Test Marks
                     </div>
-                    <div className="font-mono font-bold text-zinc-200 mt-0.5">
+                    <div className="font-mono font-bold text-slate-800 mt-0.5">
                       {row.verifiedTestCaseTotal} / 50
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
                       Total Score
                     </div>
                     <div
                       className={`font-mono font-extrabold mt-0.5 ${
-                        hasScore ? 'text-orange-300' : 'text-zinc-500'
+                        hasScore ? 'text-orange-600' : 'text-slate-400'
                       }`}
                     >
                       {hasScore ? `${row.totalScore} / 100` : '— / 100'}
@@ -294,7 +294,7 @@ export default function JudgeDashboard({
                 <button
                   type="button"
                   onClick={() => onSelectTeam(row.teamId)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-white/[0.06] hover:bg-orange-500 hover:text-[#050608] border border-white/10 hover:border-orange-400 text-xs sm:text-sm font-bold text-[#F8F9FA] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-orange-600 hover:text-white border border-slate-200 hover:border-orange-600 text-xs sm:text-sm font-bold text-slate-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>
                     {row.scoringStatus === 'completed'

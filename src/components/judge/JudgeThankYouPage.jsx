@@ -22,16 +22,14 @@ export default function JudgeThankYouPage({ finalWinners }) {
     {
       label: 'First Prize · 1st Place',
       data: finalWinners?.firstPlace,
-      cardClass:
-        'border-amber-400/40 bg-gradient-to-b from-amber-500/12 to-[#0B0E14]',
-      badgeClass: 'text-amber-300 bg-amber-400/15 border-amber-400/30',
+      cardClass: 'border-amber-300 bg-amber-50/60',
+      badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
     },
     {
       label: 'Second Prize · 2nd Place',
       data: finalWinners?.secondPlace,
-      cardClass:
-        'border-zinc-400/30 bg-gradient-to-b from-zinc-400/10 to-[#0B0E14]',
-      badgeClass: 'text-zinc-200 bg-white/[0.08] border-white/15',
+      cardClass: 'border-slate-300 bg-slate-50',
+      badgeClass: 'text-slate-700 bg-slate-200/70 border-slate-300',
     },
   ];
 
@@ -56,40 +54,7 @@ export default function JudgeThankYouPage({ finalWinners }) {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-6 sm:p-11 shadow-2xl text-center">
-      {/* Soft ambient orange/gold glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[460px] h-[280px] rounded-full opacity-60 blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(251,191,36,0.2) 0%, rgba(249,115,22,0.12) 55%, transparent 78%)',
-        }}
-      />
-
-      {/* Subtle floating celebratory particles */}
-      {!prefersReduced &&
-        PARTICLES.map((p, idx) => (
-          <motion.span
-            key={idx}
-            aria-hidden="true"
-            className="pointer-events-none absolute rounded-full bg-gradient-to-br from-amber-300 to-orange-400"
-            style={{
-              left: p.left,
-              top: p.top,
-              width: p.size,
-              height: p.size,
-            }}
-            animate={{ y: [-6, 8, -6], opacity: [0.2, 0.65, 0.2] }}
-            transition={{
-              duration: 4.4 + idx * 0.35,
-              repeat: Infinity,
-              delay: p.delay,
-              ease: 'easeInOut',
-            }}
-          />
-        ))}
-
+    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 p-6 sm:p-11 shadow-sm text-center">
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -97,31 +62,27 @@ export default function JudgeThankYouPage({ finalWinners }) {
         className="relative z-10 max-w-xl mx-auto space-y-6"
       >
         <motion.div variants={itemVariants} className="flex justify-center">
-          <BrandLogos variant="dark" size="sm" />
+          <BrandLogos variant="light" size="sm" />
         </motion.div>
 
         <motion.div variants={itemVariants} className="flex justify-center">
-          <motion.div
-            animate={prefersReduced ? {} : { y: [-3, 3, -3] }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 text-[#050608] flex items-center justify-center shadow-[0_16px_40px_rgba(245,158,11,0.3)]"
-          >
-            <Trophy className="w-10 h-10" />
-          </motion.div>
+          <div className="w-16 h-16 rounded-2xl bg-orange-600 text-white flex items-center justify-center shadow-sm">
+            <Trophy className="w-8 h-8" />
+          </div>
         </motion.div>
 
         <motion.div variants={itemVariants}>
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#35C98B]/15 border border-[#35C98B]/30 text-xs font-bold text-[#35C98B]">
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
             <CheckCircle2 className="w-4 h-4" />
             Scoring &amp; Winner Selection Submitted
           </span>
         </motion.div>
 
         <motion.div variants={itemVariants} className="space-y-2.5">
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F8F9FA]">
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             Thank You for Being Part of Python Clash
           </h1>
-          <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             All team evaluations and official First and Second Place winner
             selections have been recorded and locked in Firestore.
           </p>
@@ -149,11 +110,11 @@ export default function JudgeThankYouPage({ finalWinners }) {
                   className="shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="text-base font-extrabold text-[#F8F9FA] truncate">
+                  <div className="text-base font-extrabold text-slate-900 truncate">
                     {slot.data?.teamName || '—'}
                   </div>
                   {typeof slot.data?.score === 'number' && (
-                    <div className="text-xs font-mono text-orange-300">
+                    <div className="text-xs font-mono font-semibold text-orange-600">
                       Final Score: {slot.data.score} / 100
                     </div>
                   )}
@@ -165,9 +126,9 @@ export default function JudgeThankYouPage({ finalWinners }) {
 
         <motion.div
           variants={itemVariants}
-          className="pt-2 flex items-center justify-center gap-2 text-xs text-zinc-500"
+          className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-500"
         >
-          <Lock className="w-3.5 h-3.5 text-zinc-400" />
+          <Lock className="w-3.5 h-3.5 text-slate-400" />
           <span>
             Finalized results are read-only and synced to the Admin Dashboard.
           </span>

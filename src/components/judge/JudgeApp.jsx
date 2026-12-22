@@ -397,15 +397,15 @@ export default function JudgeApp() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col overflow-x-hidden">
       {/* Light Theme Judge Top Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-1.5 sm:py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <BrandLogos variant="light" size="sm" />
             <div className="hidden sm:block h-5 w-px bg-slate-200" />
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate leading-tight">
                 Judge Panel
               </div>
-              <div className="text-[11px] text-slate-500 truncate">
+              <div className="text-[10px] sm:text-[11px] text-slate-500 truncate leading-tight">
                 {judgeDisplayName}
               </div>
             </div>
@@ -462,7 +462,7 @@ export default function JudgeApp() {
               type="button"
               onClick={handleLogout}
               aria-label="Logout"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-red-700 hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-red-700 hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Logout</span>
@@ -470,11 +470,11 @@ export default function JudgeApp() {
           </div>
         </div>
 
-        {/* Mobile-First Navigation Tabs (< 768px) */}
+        {/* Compact Mobile Navigation Tabs (< 768px) */}
         {!isFinalized && (
           <nav
             aria-label="Judge mobile navigation"
-            className="md:hidden border-t border-slate-100 px-3 py-2 grid grid-cols-3 gap-1.5 bg-slate-50/80"
+            className="md:hidden border-t border-slate-100 px-3 py-1.5 grid grid-cols-3 gap-1.5 bg-slate-50/90"
           >
             {[
               { path: '/judge', label: 'Teams', icon: LayoutDashboard },
@@ -496,7 +496,7 @@ export default function JudgeApp() {
                   key={item.path}
                   type="button"
                   onClick={() => navigate(item.path)}
-                  className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-2 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     active
                       ? 'bg-orange-600 text-white shadow-2xs'
                       : 'bg-white text-slate-700 border border-slate-200'
@@ -512,7 +512,7 @@ export default function JudgeApp() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-7 pb-10 space-y-4 min-w-0">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-6 pb-6 space-y-3 sm:space-y-4 min-w-0">
         {dataError && (
           <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />

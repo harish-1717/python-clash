@@ -95,7 +95,7 @@ export default function JudgeDashboard({
           <button
             type="button"
             onClick={onGoToRanking}
-            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer"
+            className="w-full sm:w-auto min-h-[48px] shrink-0 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold shadow-xs transition-colors cursor-pointer"
           >
             <Trophy className="w-4 h-4" />
             <span>Ranking &amp; Winner Selection</span>
@@ -177,11 +177,11 @@ export default function JudgeDashboard({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by team name or college..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 shadow-2xs"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 shadow-2xs"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
           {[
             { id: 'all', label: 'All' },
             { id: 'not_started', label: 'Not Started' },
@@ -192,7 +192,7 @@ export default function JudgeDashboard({
               key={f.id}
               type="button"
               onClick={() => setStatusFilter(f.id)}
-              className={`shrink-0 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 statusFilter === f.id
                   ? 'bg-orange-50 border-orange-300 text-orange-700'
                   : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -294,7 +294,7 @@ export default function JudgeDashboard({
                 <button
                   type="button"
                   onClick={() => onSelectTeam(row.teamId)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-orange-600 hover:text-white border border-slate-200 hover:border-orange-600 text-xs sm:text-sm font-bold text-slate-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-slate-50 hover:bg-orange-600 hover:text-white active:bg-orange-700 active:text-white border border-slate-200 hover:border-orange-600 text-sm font-bold text-slate-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>
                     {row.scoringStatus === 'completed'

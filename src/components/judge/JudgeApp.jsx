@@ -394,11 +394,11 @@ export default function JudgeApp() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col overflow-x-hidden">
       {/* Light Theme Judge Top Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <BrandLogos variant="light" size="sm" />
             <div className="hidden sm:block h-5 w-px bg-slate-200" />
             <div className="min-w-0">
@@ -411,9 +411,9 @@ export default function JudgeApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                 isFinalized
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-orange-50 text-orange-700 border-orange-200'
@@ -423,7 +423,7 @@ export default function JudgeApp() {
             </span>
 
             {!isFinalized && (
-              <nav className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                 {[
                   { path: '/judge', label: 'Teams', icon: LayoutDashboard },
                   {
@@ -444,14 +444,14 @@ export default function JudgeApp() {
                       key={item.path}
                       type="button"
                       onClick={() => navigate(item.path)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                         active
                           ? 'bg-orange-600 text-white shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{item.label}</span>
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
@@ -461,17 +461,58 @@ export default function JudgeApp() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-red-700 hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer"
+              aria-label="Logout"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-red-700 hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
+
+        {/* Mobile-First Navigation Tabs (< 768px) */}
+        {!isFinalized && (
+          <nav
+            aria-label="Judge mobile navigation"
+            className="md:hidden border-t border-slate-100 px-3 py-2 grid grid-cols-3 gap-1.5 bg-slate-50/80"
+          >
+            {[
+              { path: '/judge', label: 'Teams', icon: LayoutDashboard },
+              {
+                path: '/judge/score',
+                label: 'Evaluate',
+                icon: ClipboardEdit,
+              },
+              {
+                path: '/judge/winners',
+                label: 'Winners',
+                icon: Trophy,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = route === item.path;
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-orange-600 text-white shadow-2xs'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5 sm:py-7 space-y-4">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-7 pb-10 space-y-4 min-w-0">
         {dataError && (
           <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />

@@ -60,7 +60,7 @@ export default function JudgeWinnerConfirmation({
         type="button"
         disabled={submitting}
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer disabled:opacity-50"
+        className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer disabled:opacity-50"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Edit Winner Selection
@@ -147,7 +147,7 @@ export default function JudgeWinnerConfirmation({
           type="button"
           disabled={submitting}
           onClick={handleSubmit}
-          className="w-full py-3.5 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           {submitting ? (
             <>

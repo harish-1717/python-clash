@@ -102,9 +102,8 @@ export function buildConsoleStateFromRun(runResult) {
 }
 
 /**
- * Builds console state from a Submit execution, displaying visible-case print()
- * output and runtime errors without ever exposing hidden test case inputs,
- * expected values, or hidden-case stdout/stderr.
+ * Builds console state from a Submit execution, displaying print() output,
+ * stderr, and runtime errors for all executed test cases.
  */
 export function buildConsoleStateFromSubmit(submitResult) {
   if (!submitResult) {
@@ -118,11 +117,13 @@ export function buildConsoleStateFromSubmit(submitResult) {
     };
   }
 
-  const visibleCases = Array.isArray(submitResult.visibleCaseOutputs)
-    ? submitResult.visibleCaseOutputs
-    : [];
+  const executedCases = Array.isArray(submitResult.caseOutputs)
+    ? submitResult.caseOutputs
+    : Array.isArray(submitResult.visibleCaseOutputs)
+      ? submitResult.visibleCaseOutputs
+      : [];
 
-  const { entries, hasRuntimeError } = collectConsoleEntries(visibleCases);
+  const { entries, hasRuntimeError } = collectConsoleEntries(executedCases);
   let finalHasRuntimeError = hasRuntimeError;
 
   const detail = submitResult.failureDetail;
@@ -136,27 +137,22 @@ export function buildConsoleStateFromSubmit(submitResult) {
       finalHasRuntimeError = true;
     }
 
-    // If visibleCaseOutputs wasn't populated (e.g. legacy mock) and failure is visible,
-    // or if a hidden case failed with a runtime/timeout error, include safe error only.
-    const alreadyCapturedVisible =
-      !detail.isHidden &&
-      visibleCases.some((c) => c.index === detail.index);
+    const alreadyCaptured = executedCases.some((c) => c.index === detail.index);
 
-    if (!alreadyCapturedVisible) {
+    if (!alreadyCaptured) {
       const stdout =
-        !detail.isHidden && typeof detail.stdout === 'string'
+        typeof detail.stdout === 'string'
           ? detail.stdout.slice(0, MAX_CONSOLE_TOTAL_CHARS)
           : '';
       const stderr =
-        !detail.isHidden && typeof detail.stderr === 'string'
+        typeof detail.stderr === 'string'
           ? detail.stderr.slice(0, MAX_CONSOLE_TOTAL_CHARS)
           : '';
       const error = isRuntimeErr ? detail.error : '';
 
       if (stdout || stderr || error) {
         entries.push({
-          caseIndex: detail.isHidden ? null : detail.index,
-          isHidden: Boolean(detail.isHidden),
+          caseIndex: detail.index ?? null,
           stdout,
           stderr,
           error,

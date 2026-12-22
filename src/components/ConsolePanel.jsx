@@ -186,7 +186,9 @@ const ConsolePanel = memo(function ConsolePanel({
               >
                 {consoleState.entries.length > 1 && entry.caseIndex && (
                   <div className="text-[10px] uppercase tracking-wider text-zinc-500 border-b border-white/[0.06] pb-0.5">
-                    Sample Case {entry.caseIndex}
+                    {consoleState.mode === 'submit'
+                      ? `Test Case ${entry.caseIndex}`
+                      : `Sample Case ${entry.caseIndex}`}
                   </div>
                 )}
 

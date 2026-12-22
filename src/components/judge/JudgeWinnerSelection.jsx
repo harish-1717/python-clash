@@ -94,7 +94,7 @@ export default function JudgeWinnerSelection({
         <button
           type="button"
           onClick={onBackToDashboard}
-          className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer"
+          className="self-start min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Teams
@@ -324,7 +324,7 @@ export default function JudgeWinnerSelection({
               <select
                 value={box.value || ''}
                 onChange={(e) => box.onChange(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500 cursor-pointer"
+                className="w-full min-h-[48px] px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500 cursor-pointer"
               >
                 <option value="">-- Select eligible team --</option>
                 {eligibleTeams.map((t) => (
@@ -390,7 +390,7 @@ export default function JudgeWinnerSelection({
             type="button"
             disabled={!canConfirm}
             onClick={onProceedToConfirm}
-            className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Review &amp; Confirm Winners</span>
